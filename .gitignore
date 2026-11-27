@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Model export: only the shipped model is committed, not the other variants
+/export/tflite_variants/
+
+# Archives (e.g. the export zip downloaded from Drive)
+*.zip
+
+# Release signing: never commit
+key.properties
+*.jks
+*.keystore

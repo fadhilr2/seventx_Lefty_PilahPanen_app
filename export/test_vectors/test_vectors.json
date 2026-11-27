@@ -1,0 +1,179 @@
+{
+ "pass_criteria": {
+  "box_tolerance": "1% of the longer image side",
+  "p_tolerance": 0.02
+ },
+ "note": "Decode at full size and apply EXIF rotation; feed RGB 0-255 float32, no /255.",
+ "vectors": [
+  {
+   "file": "FreshStrawberry_35.jpg",
+   "description": "fresh single",
+   "label": "good",
+   "width": 1373,
+   "height": 2380,
+   "box": [
+    0,
+    0,
+    1373,
+    2380
+   ],
+   "mean": 178.401,
+   "std": 61.886,
+   "p_damaged_float32": 0.00054,
+   "p_damaged_tflite": 0.00054
+  },
+  {
+   "file": "FreshStrawberry_17.jpg",
+   "description": "fresh single",
+   "label": "good",
+   "width": 1348,
+   "height": 2007,
+   "box": [
+    0,
+    0,
+    1348,
+    1929
+   ],
+   "mean": 154.397,
+   "std": 62.208,
+   "p_damaged_float32": 0.0,
+   "p_damaged_tflite": 0.0
+  },
+  {
+   "file": "FreshStrawberry_104.jpg",
+   "description": "fresh pile",
+   "label": "good",
+   "width": 3396,
+   "height": 2926,
+   "box": [
+    0,
+    0,
+    3396,
+    2926
+   ],
+   "mean": 161.484,
+   "std": 69.269,
+   "p_damaged_float32": 0.0,
+   "p_damaged_tflite": 0.0
+  },
+  {
+   "file": "FreshStrawberry_95.jpg",
+   "description": "fresh pile",
+   "label": "good",
+   "width": 2586,
+   "height": 2826,
+   "box": [
+    0,
+    0,
+    2586,
+    2826
+   ],
+   "mean": 150.409,
+   "std": 67.833,
+   "p_damaged_float32": 0.0,
+   "p_damaged_tflite": 0.0
+  },
+  {
+   "file": "FreshStrawberry_176.jpg",
+   "description": "fresh crate",
+   "label": "good",
+   "width": 3120,
+   "height": 4160,
+   "box": [
+    0,
+    0,
+    3120,
+    4160
+   ],
+   "mean": 98.705,
+   "std": 66.58,
+   "p_damaged_float32": 0.00636,
+   "p_damaged_tflite": 0.00639
+  },
+  {
+   "file": "RottenStrawberry_193.jpg",
+   "description": "rotten dark mouldy",
+   "label": "damaged",
+   "width": 3000,
+   "height": 4000,
+   "box": [
+    218,
+    470,
+    2653,
+    2905
+   ],
+   "mean": 179.422,
+   "std": 61.403,
+   "p_damaged_float32": 0.99961,
+   "p_damaged_tflite": 0.99962
+  },
+  {
+   "file": "RottenStrawberry_165.jpg",
+   "description": "rotten mashed",
+   "label": "damaged",
+   "width": 2600,
+   "height": 2561,
+   "box": [
+    617,
+    627,
+    2034,
+    2044
+   ],
+   "mean": 128.002,
+   "std": 69.141,
+   "p_damaged_float32": 1.0,
+   "p_damaged_tflite": 1.0
+  },
+  {
+   "file": "RottenStrawberry_145.jpg",
+   "description": "rotten pile",
+   "label": "damaged",
+   "width": 4160,
+   "height": 3120,
+   "box": [
+    0,
+    0,
+    4069,
+    3120
+   ],
+   "mean": 199.478,
+   "std": 72.034,
+   "p_damaged_float32": 1.0,
+   "p_damaged_tflite": 1.0
+  },
+  {
+   "file": "RottenStrawberry_122.jpg",
+   "description": "rotten pile",
+   "label": "damaged",
+   "width": 3120,
+   "height": 3266,
+   "box": [
+    0,
+    114,
+    3120,
+    3266
+   ],
+   "mean": 166.176,
+   "std": 90.458,
+   "p_damaged_float32": 1.0,
+   "p_damaged_tflite": 1.0
+  },
+  {
+   "file": "RottenStrawberry_21.jpg",
+   "description": "rotten single",
+   "label": "damaged",
+   "width": 2657,
+   "height": 3080,
+   "box": [
+    133,
+    473,
+    2400,
+    2740
+   ],
+   "mean": 155.716,
+   "std": 76.928,
+   "p_damaged_float32": 1.0,
+   "p_damaged_tflite": 1.0
+  }
+ ]
+}

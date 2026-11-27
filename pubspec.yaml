@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  image: ^4.13.1
+  path_provider: ^2.1.6
+  tflite_flutter: ^0.12.1
 
 dev_dependencies:
   flutter_test:
@@ -17,3 +20,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Read straight from export/ (from notebook 03 in the model repo). Never edit export/ by hand.
+  # test_vectors/ are not bundled: the self-test reads them from the phone's external files folder.
+  assets:
+    - export/strawberry_2class.tflite
+    - export/metadata.json
+    - export/labels.txt

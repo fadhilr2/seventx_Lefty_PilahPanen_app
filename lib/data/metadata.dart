@@ -1,0 +1,115 @@
+/// Parses `export/metadata.json`, the contract between the model repo and this app.
+/// Nothing about the model (threshold, crop settings, input shape) is hard-coded elsewhere.
+library;
+
+/// Crop settings: the `crop` block of metadata.json (see export/preprocess.py).
+class CropParams {
+  final int maskSize;
+  final int diffMin;
+  final int satMin;
+  final double lineFrac;
+  final double pctLo;
+  final double pctHi;
+  final double margin;
+  final int minPixels;
+  final int size;
+
+  const CropParams({
+    required this.maskSize,
+    required this.diffMin,
+    required this.satMin,
+    required this.lineFrac,
+    required this.pctLo,
+    required this.pctHi,
+    required this.margin,
+    required this.minPixels,
+    required this.size,
+  });
+
+  /// The values of the 2026-11-27 export. Only for tests of helpers: the app reads them from JSON.
+  static const defaults = CropParams(
+    maskSize: 256,
+    diffMin: 60,
+    satMin: 70,
+    lineFrac: 0.8,
+    pctLo: 1,
+    pctHi: 99,
+    margin: 0.15,
+    minPixels: 50,
+    size: 224,
+  );
+
+  factory CropParams.fromJson(Map<String, dynamic> j) {
+    final pct = (j['percentiles'] as List).cast<num>();
+    return CropParams(
+      maskSize: (j['mask_size'] as num).toInt(),
+      diffMin: (j['diff_min'] as num).toInt(),
+      satMin: (j['sat_min'] as num).toInt(),
+      lineFrac: (j['line_frac'] as num).toDouble(),
+      pctLo: pct[0].toDouble(),
+      pctHi: pct[1].toDouble(),
+      margin: (j['margin'] as num).toDouble(),
+      minPixels: (j['min_pixels'] as num).toInt(),
+      size: (j['size'] as num).toInt(),
+    );
+  }
+}
+
+class ModelMetadata {
+  final String name;
+  final String version;
+  final String architecture;
+  final String variant;
+  final String modelFile;
+  final List<int> inputShape;
+  final List<int> outputShape;
+  final List<String> labels;
+  final double threshold;
+  final CropParams crop;
+  final List<String> attribution;
+
+  const ModelMetadata({
+    required this.name,
+    required this.version,
+    required this.architecture,
+    required this.variant,
+    required this.modelFile,
+    required this.inputShape,
+    required this.outputShape,
+    required this.labels,
+    required this.threshold,
+    required this.crop,
+    required this.attribution,
+  });
+
+  factory ModelMetadata.fromJson(Map<String, dynamic> j) {
+    final model = j['model'] as Map<String, dynamic>;
+    final input = j['input'] as Map<String, dynamic>;
+    final output = j['output'] as Map<String, dynamic>;
+    final range = (input['range'] as List).cast<num>();
+    if (input['dtype'] != 'float32' || input['color'] != 'RGB' || range[0] != 0 || range[1] != 255) {
+      throw FormatException('metadata.json: unexpected input contract: $input');
+    }
+    return ModelMetadata(
+      name: j['name'] as String,
+      version: j['version'] as String,
+      architecture: model['architecture'] as String,
+      variant: model['tflite_variant'] as String,
+      modelFile: model['file'] as String,
+      inputShape: (input['shape'] as List).cast<num>().map((e) => e.toInt()).toList(),
+      outputShape: (output['shape'] as List).cast<num>().map((e) => e.toInt()).toList(),
+      labels: (j['labels'] as List).cast<String>(),
+      threshold: ((j['threshold'] as Map)['value'] as num).toDouble(),
+      crop: CropParams.fromJson(j['crop'] as Map<String, dynamic>),
+      attribution: (j['attribution'] as List?)?.cast<String>() ?? const [],
+    );
+  }
+
+  /// Fails loudly if labels.txt and metadata.json disagree.
+  void checkLabels(String labelsTxt) {
+    final lines = labelsTxt.split(RegExp(r'\r?\n')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    if (lines.length != labels.length || Iterable.generate(lines.length).any((i) => lines[i] != labels[i])) {
+      throw StateError('labels.txt $lines does not match metadata.json labels $labels');
+    }
+  }
+}

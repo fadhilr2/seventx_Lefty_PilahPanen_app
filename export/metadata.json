@@ -1,0 +1,93 @@
+{
+ "name": "strawberry_2class",
+ "version": "2026-11-27",
+ "model": {
+  "architecture": "EfficientNet-B0",
+  "trained_run": "E1_effb0_s42 (crop_lr1e-4)",
+  "tflite_variant": "float16",
+  "file": "strawberry_2class.tflite",
+  "size_mb": 8.12,
+  "tf": "2.21.0",
+  "keras": "3.13.2"
+ },
+ "input": {
+  "shape": [
+   1,
+   224,
+   224,
+   3
+  ],
+  "dtype": "float32",
+  "color": "RGB",
+  "range": [
+   0,
+   255
+  ],
+  "normalisation": "none (do NOT divide by 255; the model rescales internally)",
+  "preprocessing": "preprocess.py / preprocess.js: EXIF-upright, crop to berry, fit inside 224x224 (shrink only), pad with median border colour"
+ },
+ "output": {
+  "shape": [
+   1,
+   1
+  ],
+  "meaning": "P(damaged)"
+ },
+ "labels": [
+  "good",
+  "damaged"
+ ],
+ "threshold": {
+  "value": 0.2611,
+  "rule": "damaged if P >= threshold; largest threshold with >= 95% damaged recall on the validation set (165 images)"
+ },
+ "crop": {
+  "mask_size": 256,
+  "diff_min": 60,
+  "sat_min": 70,
+  "line_frac": 0.8,
+  "percentiles": [
+   1,
+   99
+  ],
+  "margin": 0.15,
+  "min_pixels": 50,
+  "size": 224
+ },
+ "scores": {
+  "val_at_0.5": {
+   "acc": 0.9212,
+   "damaged_recall": 0.8875,
+   "good_precision": 0.9
+  },
+  "val_at_threshold": {
+   "acc": 0.9273,
+   "damaged_recall": 0.95,
+   "good_precision": 0.9506
+  },
+  "test_at_0.5": {
+   "acc": 0.9814,
+   "damaged_recall": 0.9643,
+   "good_precision": 0.9625
+  },
+  "test_at_threshold": {
+   "acc": 0.9689,
+   "damaged_recall": 0.9643,
+   "good_precision": 0.9615
+  },
+  "cross_dataset_float32_seed42": {
+   "E2a_train_mendeley_test_mahendra_acc": 0.6271,
+   "E2b_train_mahendra_test_mendeley_acc": 0.7494
+  },
+  "warning": "Accuracy drops on photos from a new camera or setting (cross-dataset 63-75%). Collect and fine-tune on local photos before relying on it."
+ },
+ "speed_ms_colab_cpu": 29.9,
+ "runtimes": {
+  "android": "TensorFlow Lite / LiteRT Interpreter, strawberry_2class.tflite",
+  "web": "the same strawberry_2class.tflite with the LiteRT / TFLite web (WebAssembly) runtime; preprocess.js for the crop"
+ },
+ "attribution": [
+  "Fresh and Rotten Fruits Dataset, Mendeley Data, DOI 10.17632/bdd69gyhv8.1, CC BY 4.0",
+  "Mahendra et al. 2018 strawberry dataset (GPL), https://github.com/okamahendra123/dataset_strawberry"
+ ]
+}
