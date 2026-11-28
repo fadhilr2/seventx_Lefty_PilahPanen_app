@@ -23,7 +23,23 @@ void main() {
     meta.checkLabels(File('export/labels.txt').readAsStringSync());
   });
 
-  test('there are 10 test vectors', () => expect(vectors, hasLength(10)));
+  // 10 strawberries from notebook 03; notebook 04 adds `kind: negative` vectors (not strawberries).
+  // The crop must match on both; gate scores are checked on the phone (self-test), not here.
+  test('there are 10 strawberry test vectors', () {
+    expect(vectors.where((v) => (v['kind'] ?? 'strawberry') == 'strawberry'), hasLength(10));
+  });
+
+  test('metadata.json gate block (when the export has one) matches the grader input', () {
+    final g = meta.gate;
+    if (g == null) return; // export from before notebook 04
+    expect(g.inputShape, meta.inputShape);
+    expect(g.outputShape, [1, 1]);
+    expect(g.threshold, inInclusiveRange(0, 1));
+    expect(File('export/${g.file}').existsSync(), isTrue, reason: 'export/${g.file} (download it from Drive)');
+    for (final v in vectors) {
+      expect(v['gate_score'], isNotNull, reason: '${v['file']} has no gate_score: download test_vectors/ again');
+    }
+  });
 
   for (final v in vectors) {
     test('${v['file']} (${v['description']})', () {

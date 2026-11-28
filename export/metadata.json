@@ -1,6 +1,6 @@
 {
  "name": "strawberry_2class",
- "version": "2026-11-27",
+ "version": "2026-11-27+gate-2026-11-28",
  "model": {
   "architecture": "EfficientNet-B0",
   "trained_run": "E1_effb0_s42 (crop_lr1e-4)",
@@ -88,6 +88,84 @@
  },
  "attribution": [
   "Fresh and Rotten Fruits Dataset, Mendeley Data, DOI 10.17632/bdd69gyhv8.1, CC BY 4.0",
-  "Mahendra et al. 2018 strawberry dataset (GPL), https://github.com/okamahendra123/dataset_strawberry"
- ]
+  "Mahendra et al. 2018 strawberry dataset (GPL), https://github.com/okamahendra123/dataset_strawberry",
+  "Open Images V7 (Google), images CC BY 2.0; per-image credits in data/negatives.csv. Used for tuning the gate only, not bundled."
+ ],
+ "gate": {
+  "file": "gate.tflite",
+  "architecture": "MobileNetV3-Small",
+  "weights": "imagenet (stock, no training)",
+  "tflite_variant": "float16",
+  "size_mb": 5.18,
+  "input": {
+   "shape": [
+    1,
+    224,
+    224,
+    3
+   ],
+   "dtype": "float32",
+   "color": "RGB",
+   "range": [
+    0,
+    255
+   ],
+   "normalisation": "none (do NOT divide by 255; the model rescales internally)",
+   "preprocessing": "the same crop output the grader gets (preprocess.py)"
+  },
+  "output": {
+   "shape": [
+    1,
+    1
+   ],
+   "meaning": "gate score: summed ImageNet softmax over score.classes"
+  },
+  "score": {
+   "name": "s2",
+   "classes": [
+    949,
+    962
+   ],
+   "class_names": [
+    "strawberry",
+    "meat_loaf"
+   ],
+   "rule": "strawberry if score >= threshold; otherwise \"not a strawberry\" and the grader is not run"
+  },
+  "threshold": {
+   "value": 0.05406,
+   "rule": "largest threshold accepting >= 99% of tune strawberries (manifest train + val) and >= 98% of tune damaged ones, on the float16 TFLite"
+  },
+  "rates": {
+   "tune": {
+    "accept_all": 0.9906,
+    "accept_damaged": 0.9806,
+    "false_accept": 0.0263,
+    "false_accept_end_to_end": 0.0263,
+    "n_strawberries": 962,
+    "n_negatives": 1139
+   },
+   "test": {
+    "accept_all": 0.9752,
+    "accept_damaged": 0.9524,
+    "accept_good": 1.0,
+    "accept_mendeley": 0.9474,
+    "accept_mahendra": 0.9904,
+    "accept_single_berry": 0.9683,
+    "false_accept": 0.0283,
+    "false_accept_end_to_end": 0.0283,
+    "false_accept_mendeley_fruit": 0.0258,
+    "false_accept_openimages_fruit": 0.1304,
+    "false_accept_openimages_scene": 0.0059,
+    "n_strawberries": 161,
+    "n_negatives": 1131
+   },
+   "damaged_caught_by_grader_but_rejected": {
+    "val": 0.0,
+    "test": 0.0494
+   }
+  },
+  "speed_ms_colab_cpu": 3.1,
+  "negatives": "data/negatives.csv: Mendeley other fruits (originals) + Open Images V7 (CC BY 2.0); tune/test 50/50 by group"
+ }
 }

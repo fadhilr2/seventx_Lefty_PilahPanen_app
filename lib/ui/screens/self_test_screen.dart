@@ -1,4 +1,4 @@
-/// Phase 0 self-test (debug and profile builds only): runs the whole pipeline on the test vectors
+/// Self-test (Phase 0, extended in Phase 1 with quality and decision) (debug and profile builds only): runs the whole pipeline on the test vectors
 /// pushed to the phone and checks box and P against test_vectors.json. Developer tool, so English.
 ///
 ///   adb push export/test_vectors /sdcard/Android/data/com.example.flutter_application_1/files/
@@ -13,10 +13,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 
+import '../../app.dart';
+import '../../core/decision.dart';
 import '../../core/decode.dart';
 import '../../core/model/grader.dart';
 import '../../core/preprocess/berry_crop.dart';
+import '../../core/quality.dart';
 
 const _pushCommand = 'adb push export/test_vectors /sdcard/Android/data/com.example.flutter_application_1/files/';
 
@@ -38,9 +42,16 @@ class _Row {
   final List<int>? box, wantBox;
   final double? p, wantP;
   final String? label;
-  final double threshold;
+
+  /// 'strawberry' or 'negative' (test_vectors.json `kind`; older vectors have none = strawberry).
+  final String kind;
+  final double? gate, wantGate;
+  final double threshold, gateThreshold;
   final double boxTolPx;
-  final int msDecode, msCrop, msInfer;
+  final QualityReport? quality;
+  final Background? background;
+  final Decision? decision;
+  final int msDecode, msCrop, msInfer, msGate;
 
   _Row({
     required this.file,
@@ -55,15 +66,24 @@ class _Row {
     this.p,
     this.wantP,
     this.label,
+    this.kind = 'strawberry',
+    this.gate,
+    this.wantGate,
     this.threshold = 0,
+    this.gateThreshold = 0,
     this.boxTolPx = 0,
+    this.quality,
+    this.background,
+    this.decision,
     this.msDecode = 0,
     this.msCrop = 0,
     this.msInfer = 0,
+    this.msGate = 0,
   });
 
   bool get hasRef => wantP != null;
-  int get msTotal => msDecode + msCrop + msInfer;
+  bool get isNegative => kind == 'negative';
+  int get msTotal => msDecode + msCrop + msGate + msInfer;
   bool get sizeOk => !hasRef || (w == wantW && h == wantH) || (mode == DecodeMode.c && _aspectOk);
   bool get _aspectOk => w != null && wantW != null && ((w! > h!) == (wantW! > wantH!));
 
@@ -81,10 +101,19 @@ class _Row {
     return Iterable.generate(4).every((i) => (b[i] - wantBox![i]).abs() <= boxTolPx);
   }
 
-  bool get pOk => !hasRef || (p! - wantP!).abs() <= 0.02;
+  bool get pOk => !hasRef || (p != null && (p! - wantP!).abs() <= 0.02);
+
+  /// The gate must make the same decision as the notebook (accept or reject: the negative vectors
+  /// are the hardest negatives on purpose, and some are accepted), within 0.15 of its score.
+  /// Not 0.02 as for the grader: the gate's softmax score moves with small pixel differences
+  /// (decoder, ≤1600 px resize). First phone run, mode C: 0.097 vs 0.166, 0.848 vs 0.781.
+  /// Porting bugs (/255, BGR) move scores far more than that, and flip decisions.
+  bool get gateOk =>
+      wantGate == null ||
+      (gate != null && (gate! >= gateThreshold) == (wantGate! >= gateThreshold) && (gate! - wantGate!).abs() <= 0.15);
   String get verdict => p == null ? '-' : (p! >= threshold ? 'damaged' : 'good');
-  bool get verdictOk => !hasRef || verdict == label;
-  bool get pass => error == null && sizeOk && boxOk && pOk && verdictOk;
+  bool get verdictOk => !hasRef || isNegative || verdict == label;
+  bool get pass => error == null && sizeOk && boxOk && pOk && gateOk && verdictOk;
 
   String get logLine => error != null
       ? 'SELFTEST ${mode.code} $file ERROR $error'
@@ -92,7 +121,9 @@ class _Row {
           'size ${w}x$h${hasRef ? ' (want ${wantW}x$wantH)' : ''} '
           'box $fullBox${hasRef ? ' (want $wantBox)' : ''} '
           'p ${p?.toStringAsFixed(5)}${hasRef ? ' (want $wantP)' : ''} $verdict '
-          'ms decode $msDecode crop $msCrop infer $msInfer total $msTotal';
+          'gate ${gate?.toStringAsFixed(5)}${wantGate != null ? ' (want $wantGate)' : ''} '
+          '$quality $background decision $decision '
+          'ms decode $msDecode crop $msCrop gate $msGate infer $msInfer total $msTotal';
 }
 
 class SelfTestScreen extends StatefulWidget {
@@ -106,13 +137,6 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
   final _rows = <_Row>[];
   String _status = 'Press Run.';
   bool _running = false;
-  Grader? _grader;
-
-  @override
-  void dispose() {
-    _grader?.close();
-    super.dispose();
-  }
 
   Future<void> _run() async {
     setState(() {
@@ -120,6 +144,8 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
       _rows.clear();
       _status = 'Loading model…';
     });
+    // The app's shared grader (loaded once at start); it uses the app's DecisionConfig.
+    final grader = context.read<AppServices>().grader;
     try {
       final ext = await getExternalStorageDirectory();
       final dir = Directory('${ext?.path}/test_vectors');
@@ -128,10 +154,6 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
         setState(() => _status = 'No test vectors found in ${dir.path}.\nPush them with:\n$_pushCommand');
         return;
       }
-      final sw = Stopwatch()..start();
-      _grader ??= await Grader.load();
-      debugPrint('SELFTEST model loaded in ${sw.elapsedMilliseconds} ms');
-      final grader = _grader!;
       final tv = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
       final refs = {
         for (final v in (tv['vectors'] as List).cast<Map<String, dynamic>>()) v['file'] as String: v,
@@ -190,11 +212,19 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
         p: r.p,
         wantP: (ref?['p_damaged_tflite'] as num?)?.toDouble(),
         label: ref?['label'] as String?,
+        kind: (ref?['kind'] as String?) ?? 'strawberry',
+        gate: r.gateScore,
+        wantGate: grader.hasGate ? (ref?['gate_score'] as num?)?.toDouble() : null,
         threshold: grader.meta.threshold,
+        gateThreshold: grader.meta.gate?.threshold ?? 0,
         boxTolPx: 0.01 * math.max(wantW ?? image.width, wantH ?? image.height),
+        quality: r.quality,
+        background: r.background,
+        decision: r.decision,
         msDecode: msDecode,
         msCrop: r.msCrop,
         msInfer: r.msInfer,
+        msGate: r.msGate,
       );
     } catch (e) {
       return _Row(file: name, mode: mode, error: '$e');
@@ -262,8 +292,12 @@ class _RowTile extends StatelessWidget {
           'size ${r.w}×${r.h}${r.hasRef ? ' ${mark(r.sizeOk)}' : ''}',
           'box ${r.fullBox}${r.hasRef ? ' ${mark(r.boxOk)}' : ''}',
           'P ${r.p?.toStringAsFixed(4)}${r.hasRef ? ' vs ${r.wantP} ${mark(r.pOk)}' : ''} → ${r.verdict}'
-              '${r.hasRef ? ' ${mark(r.verdictOk)}' : ''}',
-          'ms: decode ${r.msDecode}, crop ${r.msCrop}, infer ${r.msInfer} = ${r.msTotal}',
+              '${r.hasRef && !r.isNegative ? ' ${mark(r.verdictOk)}' : ''}',
+          if (r.gate != null || r.wantGate != null)
+            'gate ${r.gate?.toStringAsFixed(4)}${r.wantGate != null ? ' vs ${r.wantGate} ${mark(r.gateOk)}' : ''}'
+                '${r.isNegative ? ' (negative)' : ''}',
+          '${r.quality}, ${r.background} → ${r.decision}',
+          'ms: decode ${r.msDecode}, crop ${r.msCrop}, gate ${r.msGate}, infer ${r.msInfer} = ${r.msTotal}',
         ].join('\n');
     return ListTile(
       dense: true,

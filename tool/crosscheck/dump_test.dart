@@ -1,7 +1,7 @@
 // Cross-check, step 1: decode each test vector with the `image` package and write
 //   build/crosscheck/<name>.rgb      the decoded upright RGB (what all three ports get as input)
 //   build/crosscheck/<name>.dart.rgb the Dart 224x224x3 output
-//   build/crosscheck/<name>.json     {width, height, box}
+//   build/crosscheck/<name>.json     {width, height, box, border_plainness, border_luma}
 // Then check.mjs (preprocess.js) and check.py (preprocess.py) run on the same .rgb and compare.
 // Run: flutter test tool/crosscheck/dump_test.dart
 import 'dart:convert';
@@ -27,7 +27,13 @@ void main() {
       File('${out.path}/$name.rgb').writeAsBytesSync(image.px);
       File('${out.path}/$name.dart.rgb').writeAsBytesSync(r.pixels);
       File('${out.path}/$name.json')
-          .writeAsStringSync(jsonEncode({'width': image.width, 'height': image.height, 'box': r.box}));
+          .writeAsStringSync(jsonEncode({
+            'width': image.width,
+            'height': image.height,
+            'box': r.box,
+            'border_plainness': r.background.plainness,
+            'border_luma': r.background.luma,
+          }));
     });
   }
 }

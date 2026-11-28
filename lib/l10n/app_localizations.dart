@@ -1,0 +1,512 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_id.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('id')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Penilai Stroberi'**
+  String get appTitle;
+
+  /// No description provided for @loading.
+  ///
+  /// In id, this message translates to:
+  /// **'Memuat model…'**
+  String get loading;
+
+  /// No description provided for @loadError.
+  ///
+  /// In id, this message translates to:
+  /// **'Model gagal dimuat: {error}'**
+  String loadError(String error);
+
+  /// No description provided for @onboardingTitle1.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu buah'**
+  String get onboardingTitle1;
+
+  /// No description provided for @onboardingBody1.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto satu stroberi saja per foto. Tumpukan atau nampan belum bisa dinilai.'**
+  String get onboardingBody1;
+
+  /// No description provided for @onboardingTitle2.
+  ///
+  /// In id, this message translates to:
+  /// **'Alas polos dan terang'**
+  String get onboardingTitle2;
+
+  /// No description provided for @onboardingBody2.
+  ///
+  /// In id, this message translates to:
+  /// **'Letakkan stroberi di atas alas polos berwarna terang, misalnya kertas putih, di tempat yang cukup terang.'**
+  String get onboardingBody2;
+
+  /// No description provided for @onboardingTitle3.
+  ///
+  /// In id, this message translates to:
+  /// **'Penuhi bingkai'**
+  String get onboardingTitle3;
+
+  /// No description provided for @onboardingBody3.
+  ///
+  /// In id, this message translates to:
+  /// **'Dekatkan kamera sampai stroberi memenuhi bingkai kotak di layar.'**
+  String get onboardingBody3;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjut'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai'**
+  String get onboardingStart;
+
+  /// No description provided for @guide.
+  ///
+  /// In id, this message translates to:
+  /// **'Panduan'**
+  String get guide;
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Penilai Stroberi'**
+  String get homeTitle;
+
+  /// No description provided for @homeSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto satu stroberi untuk menilai apakah bagus atau rusak.'**
+  String get homeSubtitle;
+
+  /// No description provided for @homeCamera.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto'**
+  String get homeCamera;
+
+  /// No description provided for @homeGallery.
+  ///
+  /// In id, this message translates to:
+  /// **'Galeri'**
+  String get homeGallery;
+
+  /// No description provided for @settings.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengaturan'**
+  String get settings;
+
+  /// No description provided for @captureHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu buah, penuhi bingkai'**
+  String get captureHint;
+
+  /// No description provided for @captureNoCamera.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamera tidak tersedia di perangkat ini.'**
+  String get captureNoCamera;
+
+  /// No description provided for @capturePermissionDenied.
+  ///
+  /// In id, this message translates to:
+  /// **'Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → Penilai Stroberi → Izin, lalu izinkan Kamera.'**
+  String get capturePermissionDenied;
+
+  /// No description provided for @captureRetry.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba lagi'**
+  String get captureRetry;
+
+  /// No description provided for @captureTorchOn.
+  ///
+  /// In id, this message translates to:
+  /// **'Nyalakan senter'**
+  String get captureTorchOn;
+
+  /// No description provided for @captureTorchOff.
+  ///
+  /// In id, this message translates to:
+  /// **'Matikan senter'**
+  String get captureTorchOff;
+
+  /// No description provided for @captureTorchUnavailable.
+  ///
+  /// In id, this message translates to:
+  /// **'Senter tidak tersedia di HP ini.'**
+  String get captureTorchUnavailable;
+
+  /// No description provided for @captureError.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamera bermasalah: {error}'**
+  String captureError(String error);
+
+  /// No description provided for @resultTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil'**
+  String get resultTitle;
+
+  /// No description provided for @resultGrading.
+  ///
+  /// In id, this message translates to:
+  /// **'Menilai…'**
+  String get resultGrading;
+
+  /// No description provided for @resultError.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto tidak bisa dinilai: {error}'**
+  String resultError(String error);
+
+  /// No description provided for @verdictGood.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagus'**
+  String get verdictGood;
+
+  /// No description provided for @verdictDamaged.
+  ///
+  /// In id, this message translates to:
+  /// **'Rusak'**
+  String get verdictDamaged;
+
+  /// No description provided for @confidenceVeryLikely.
+  ///
+  /// In id, this message translates to:
+  /// **'Sangat mungkin'**
+  String get confidenceVeryLikely;
+
+  /// No description provided for @confidenceLikely.
+  ///
+  /// In id, this message translates to:
+  /// **'Mungkin'**
+  String get confidenceLikely;
+
+  /// No description provided for @adviceGood.
+  ///
+  /// In id, this message translates to:
+  /// **'Layak dijual segar.'**
+  String get adviceGood;
+
+  /// No description provided for @adviceDamaged.
+  ///
+  /// In id, this message translates to:
+  /// **'Pisahkan: olah (selai, jus) atau jadikan kompos.'**
+  String get adviceDamaged;
+
+  /// No description provided for @outcomeNoBerry.
+  ///
+  /// In id, this message translates to:
+  /// **'Stroberi tidak terlihat'**
+  String get outcomeNoBerry;
+
+  /// No description provided for @outcomeNoBerryHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulangi di alas polos dan terang, satu buah, memenuhi bingkai.'**
+  String get outcomeNoBerryHint;
+
+  /// No description provided for @outcomeBusyBackground.
+  ///
+  /// In id, this message translates to:
+  /// **'Alas tidak polos'**
+  String get outcomeBusyBackground;
+
+  /// No description provided for @outcomeBusyBackgroundHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Letakkan satu buah di alas polos dan terang (mis. kertas putih), lalu foto ulang.'**
+  String get outcomeBusyBackgroundHint;
+
+  /// No description provided for @outcomeNotStrawberry.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan stroberi?'**
+  String get outcomeNotStrawberry;
+
+  /// No description provided for @outcomeNotStrawberryHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Ini tidak terlihat seperti stroberi. Letakkan satu stroberi di alas polos dan terang, lalu foto ulang.'**
+  String get outcomeNotStrawberryHint;
+
+  /// No description provided for @outcomeTooDark.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto terlalu gelap'**
+  String get outcomeTooDark;
+
+  /// No description provided for @outcomeTooDarkHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pindah ke tempat yang lebih terang, lalu foto ulang.'**
+  String get outcomeTooDarkHint;
+
+  /// No description provided for @outcomeBlurry.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto buram'**
+  String get outcomeBlurry;
+
+  /// No description provided for @outcomeBlurryHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pegang HP dengan tenang dan ketuk layar untuk fokus, lalu foto ulang.'**
+  String get outcomeBlurryHint;
+
+  /// No description provided for @outcomeUnsure.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum yakin'**
+  String get outcomeUnsure;
+
+  /// No description provided for @outcomeUnsureHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Letakkan stroberi di alas polos dan terang, lalu foto ulang dari dekat sampai buahnya memenuhi bingkai.'**
+  String get outcomeUnsureHint;
+
+  /// No description provided for @gradeAnyway.
+  ///
+  /// In id, this message translates to:
+  /// **'Tetap nilai'**
+  String get gradeAnyway;
+
+  /// No description provided for @cropPreview.
+  ///
+  /// In id, this message translates to:
+  /// **'Bagian yang dinilai'**
+  String get cropPreview;
+
+  /// No description provided for @buttonNext.
+  ///
+  /// In id, this message translates to:
+  /// **'Berikutnya'**
+  String get buttonNext;
+
+  /// No description provided for @buttonRetake.
+  ///
+  /// In id, this message translates to:
+  /// **'Ulangi'**
+  String get buttonRetake;
+
+  /// No description provided for @buttonWrong.
+  ///
+  /// In id, this message translates to:
+  /// **'Salah?'**
+  String get buttonWrong;
+
+  /// No description provided for @correctionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Seharusnya:'**
+  String get correctionTitle;
+
+  /// No description provided for @correctionNotStrawberry.
+  ///
+  /// In id, this message translates to:
+  /// **'Bukan stroberi'**
+  String get correctionNotStrawberry;
+
+  /// No description provided for @correctionSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Tersimpan. Terima kasih!'**
+  String get correctionSaved;
+
+  /// No description provided for @settingsCorrections.
+  ///
+  /// In id, this message translates to:
+  /// **'Koreksi tersimpan: {count}'**
+  String settingsCorrections(int count);
+
+  /// No description provided for @settingsExport.
+  ///
+  /// In id, this message translates to:
+  /// **'Ekspor koreksi'**
+  String get settingsExport;
+
+  /// No description provided for @settingsExportHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Kirim foto dan catatan koreksi sebagai file zip.'**
+  String get settingsExportHint;
+
+  /// No description provided for @settingsExportEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada koreksi untuk diekspor.'**
+  String get settingsExportEmpty;
+
+  /// No description provided for @settingsClear.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus koreksi'**
+  String get settingsClear;
+
+  /// No description provided for @settingsClearConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus semua koreksi yang tersimpan?'**
+  String get settingsClearConfirm;
+
+  /// No description provided for @settingsCleared.
+  ///
+  /// In id, this message translates to:
+  /// **'Koreksi dihapus.'**
+  String get settingsCleared;
+
+  /// No description provided for @settingsGuide.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat panduan'**
+  String get settingsGuide;
+
+  /// No description provided for @cancel.
+  ///
+  /// In id, this message translates to:
+  /// **'Batal'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In id, this message translates to:
+  /// **'Hapus'**
+  String get delete;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['id'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'id':
+      return AppLocalizationsId();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

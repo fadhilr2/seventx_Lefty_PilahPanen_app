@@ -55,6 +55,45 @@ class CropParams {
   }
 }
 
+/// The "is it a strawberry?" gate: the `gate` block of metadata.json (notebook 04 in the model repo).
+/// A stock ImageNet classifier on the same crop as the grader; output [1, 1] = the gate score.
+class GateMetadata {
+  final String file;
+  final String architecture;
+  final List<int> inputShape;
+  final List<int> outputShape;
+  final double threshold;
+  final List<String> classNames;
+
+  const GateMetadata({
+    required this.file,
+    required this.architecture,
+    required this.inputShape,
+    required this.outputShape,
+    required this.threshold,
+    required this.classNames,
+  });
+
+  /// Strawberry if score >= threshold (the rule in metadata.json).
+  bool accepts(double score) => score >= threshold;
+
+  factory GateMetadata.fromJson(Map<String, dynamic> j) {
+    final input = j['input'] as Map<String, dynamic>;
+    final range = (input['range'] as List).cast<num>();
+    if (input['dtype'] != 'float32' || input['color'] != 'RGB' || range[0] != 0 || range[1] != 255) {
+      throw FormatException('metadata.json gate: unexpected input contract: $input');
+    }
+    return GateMetadata(
+      file: j['file'] as String,
+      architecture: j['architecture'] as String,
+      inputShape: (input['shape'] as List).cast<num>().map((e) => e.toInt()).toList(),
+      outputShape: ((j['output'] as Map)['shape'] as List).cast<num>().map((e) => e.toInt()).toList(),
+      threshold: ((j['threshold'] as Map)['value'] as num).toDouble(),
+      classNames: (((j['score'] as Map?)?['class_names'] as List?) ?? const []).cast<String>(),
+    );
+  }
+}
+
 class ModelMetadata {
   final String name;
   final String version;
@@ -68,6 +107,9 @@ class ModelMetadata {
   final CropParams crop;
   final List<String> attribution;
 
+  /// Null for exports without a gate (before notebook 04): then every crop goes straight to the grader.
+  final GateMetadata? gate;
+
   const ModelMetadata({
     required this.name,
     required this.version,
@@ -80,6 +122,7 @@ class ModelMetadata {
     required this.threshold,
     required this.crop,
     required this.attribution,
+    this.gate,
   });
 
   factory ModelMetadata.fromJson(Map<String, dynamic> j) {
@@ -102,6 +145,7 @@ class ModelMetadata {
       threshold: ((j['threshold'] as Map)['value'] as num).toDouble(),
       crop: CropParams.fromJson(j['crop'] as Map<String, dynamic>),
       attribution: (j['attribution'] as List?)?.cast<String>() ?? const [],
+      gate: j['gate'] == null ? null : GateMetadata.fromJson(j['gate'] as Map<String, dynamic>),
     );
   }
 

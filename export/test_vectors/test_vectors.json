@@ -1,9 +1,10 @@
 {
  "pass_criteria": {
   "box_tolerance": "1% of the longer image side",
-  "p_tolerance": 0.02
+  "p_tolerance": 0.02,
+  "gate_tolerance": 0.02
  },
- "note": "Decode at full size and apply EXIF rotation; feed RGB 0-255 float32, no /255.",
+ "note": "Decode at full size and apply EXIF rotation; feed RGB 0-255 float32, no /255. Negative vectors (kind = negative): the expected box may be null; check gate_score.",
  "vectors": [
   {
    "file": "FreshStrawberry_35.jpg",
@@ -20,7 +21,9 @@
    "mean": 178.401,
    "std": 61.886,
    "p_damaged_float32": 0.00054,
-   "p_damaged_tflite": 0.00054
+   "p_damaged_tflite": 0.00054,
+   "kind": "strawberry",
+   "gate_score": 0.90436
   },
   {
    "file": "FreshStrawberry_17.jpg",
@@ -37,7 +40,9 @@
    "mean": 154.397,
    "std": 62.208,
    "p_damaged_float32": 0.0,
-   "p_damaged_tflite": 0.0
+   "p_damaged_tflite": 0.0,
+   "kind": "strawberry",
+   "gate_score": 0.93479
   },
   {
    "file": "FreshStrawberry_104.jpg",
@@ -54,7 +59,9 @@
    "mean": 161.484,
    "std": 69.269,
    "p_damaged_float32": 0.0,
-   "p_damaged_tflite": 0.0
+   "p_damaged_tflite": 0.0,
+   "kind": "strawberry",
+   "gate_score": 0.93349
   },
   {
    "file": "FreshStrawberry_95.jpg",
@@ -71,7 +78,9 @@
    "mean": 150.409,
    "std": 67.833,
    "p_damaged_float32": 0.0,
-   "p_damaged_tflite": 0.0
+   "p_damaged_tflite": 0.0,
+   "kind": "strawberry",
+   "gate_score": 0.89953
   },
   {
    "file": "FreshStrawberry_176.jpg",
@@ -88,7 +97,9 @@
    "mean": 98.705,
    "std": 66.58,
    "p_damaged_float32": 0.00636,
-   "p_damaged_tflite": 0.00639
+   "p_damaged_tflite": 0.00639,
+   "kind": "strawberry",
+   "gate_score": 0.23829
   },
   {
    "file": "RottenStrawberry_193.jpg",
@@ -105,7 +116,9 @@
    "mean": 179.422,
    "std": 61.403,
    "p_damaged_float32": 0.99961,
-   "p_damaged_tflite": 0.99962
+   "p_damaged_tflite": 0.99962,
+   "kind": "strawberry",
+   "gate_score": 0.16555
   },
   {
    "file": "RottenStrawberry_165.jpg",
@@ -122,7 +135,9 @@
    "mean": 128.002,
    "std": 69.141,
    "p_damaged_float32": 1.0,
-   "p_damaged_tflite": 1.0
+   "p_damaged_tflite": 1.0,
+   "kind": "strawberry",
+   "gate_score": 0.78074
   },
   {
    "file": "RottenStrawberry_145.jpg",
@@ -139,7 +154,9 @@
    "mean": 199.478,
    "std": 72.034,
    "p_damaged_float32": 1.0,
-   "p_damaged_tflite": 1.0
+   "p_damaged_tflite": 1.0,
+   "kind": "strawberry",
+   "gate_score": 0.07836
   },
   {
    "file": "RottenStrawberry_122.jpg",
@@ -156,7 +173,9 @@
    "mean": 166.176,
    "std": 90.458,
    "p_damaged_float32": 1.0,
-   "p_damaged_tflite": 1.0
+   "p_damaged_tflite": 1.0,
+   "kind": "strawberry",
+   "gate_score": 0.90067
   },
   {
    "file": "RottenStrawberry_21.jpg",
@@ -173,7 +192,89 @@
    "mean": 155.716,
    "std": 76.928,
    "p_damaged_float32": 1.0,
-   "p_damaged_tflite": 1.0
+   "p_damaged_tflite": 1.0,
+   "kind": "strawberry",
+   "gate_score": 0.47533
+  },
+  {
+   "file": "neg_mendeley_RottenApple_(2).jpg",
+   "kind": "negative",
+   "description": "not a strawberry: RottenApple",
+   "label": null,
+   "width": 2397,
+   "height": 2400,
+   "box": [
+    36,
+    14,
+    2324,
+    2302
+   ],
+   "mean": 154.008,
+   "std": 78.419,
+   "gate_score": 0.14586,
+   "p_damaged_tflite": 0.99997,
+   "licence": "CC BY 4.0",
+   "credit": "Fresh and Rotten Fruits Dataset, Mendeley Data, DOI 10.17632/bdd69gyhv8.1"
+  },
+  {
+   "file": "neg_mendeley_RottenPomegranate_(94).jpg",
+   "kind": "negative",
+   "description": "not a strawberry: RottenPomegranate",
+   "label": null,
+   "width": 3983,
+   "height": 2757,
+   "box": [
+    570,
+    0,
+    3398,
+    2757
+   ],
+   "mean": 131.903,
+   "std": 83.528,
+   "gate_score": 0.09128,
+   "p_damaged_tflite": 0.99999,
+   "licence": "CC BY 4.0",
+   "credit": "Fresh and Rotten Fruits Dataset, Mendeley Data, DOI 10.17632/bdd69gyhv8.1"
+  },
+  {
+   "file": "neg_openimages_b6b94c404f5492ab.jpg",
+   "kind": "negative",
+   "description": "not a strawberry: Laptop",
+   "label": null,
+   "width": 768,
+   "height": 1024,
+   "box": [
+    0,
+    0,
+    768,
+    1024
+   ],
+   "mean": 90.771,
+   "std": 73.209,
+   "gate_score": 0.00418,
+   "p_damaged_tflite": 0.06649,
+   "licence": "CC BY 2.0",
+   "credit": "img_2328scrambleTroops by j bizzie, https://www.flickr.com/photos/k9d/2337832257"
+  },
+  {
+   "file": "neg_openimages_6ab02586d473f610.jpg",
+   "kind": "negative",
+   "description": "not a strawberry: Tomato",
+   "label": null,
+   "width": 1024,
+   "height": 768,
+   "box": [
+    5,
+    0,
+    1024,
+    768
+   ],
+   "mean": 114.57,
+   "std": 77.744,
+   "gate_score": 0.16612,
+   "p_damaged_tflite": 0.00091,
+   "licence": "CC BY 2.0",
+   "credit": "Tomaten-Mozarella-Toast by sushi\u2665ina, https://www.flickr.com/photos/30360780@N02/3611049291"
   }
  ]
 }
