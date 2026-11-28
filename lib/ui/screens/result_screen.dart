@@ -8,19 +8,48 @@ import '../../app.dart';
 import '../../core/decision.dart';
 import '../../core/decode.dart';
 import '../../core/model/grader.dart';
+import '../../core/revenue.dart';
 import '../../data/correction_log.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/session.dart';
 import '../flows.dart';
 
 /// The decode mode the app ships with (Phase 0: mode C, dart:ui, longer side <= 1600 px).
 const shippedMaxSide = 1600;
 const shippedDecodeMode = 'C (dart:ui, max 1600 px)';
 
-/// Decodes and grades one photo, then shows [ResultView].
+/// Decodes and grades one photo, then shows [ResultView]. "Berikutnya" adds it to the session.
+///
+/// [ResultScreen.precomputed] shows a result the batch screen already graded: nothing is graded
+/// again and nothing is added to the session (the batch adds them all at once); "Tetap nilai" is
+/// reported through [onVerdictShown].
 class ResultScreen extends StatefulWidget {
-  final Uint8List bytes;
+  /// The original photo bytes, for "Salah?" (read on demand in batch mode).
+  final Future<Uint8List> Function() loadBytes;
   final PhotoSource source;
-  const ResultScreen({super.key, required this.bytes, required this.source});
+  final GradeResult? precomputed;
+  final int width, height;
+  final bool initialVerdictShown;
+  final ValueChanged<bool>? onVerdictShown;
+
+  ResultScreen({super.key, required Uint8List bytes, required this.source})
+      : loadBytes = (() async => bytes),
+        precomputed = null,
+        width = 0,
+        height = 0,
+        initialVerdictShown = false,
+        onVerdictShown = null;
+
+  const ResultScreen.precomputed({
+    super.key,
+    required GradeResult result,
+    required this.width,
+    required this.height,
+    required this.loadBytes,
+    required this.source,
+    this.initialVerdictShown = false,
+    this.onVerdictShown,
+  }) : precomputed = result;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -31,16 +60,47 @@ class _ResultScreenState extends State<ResultScreen> {
   int _w = 0, _h = 0;
   Object? _error;
 
+  bool get _batchMode => widget.precomputed != null;
+
   @override
   void initState() {
     super.initState();
-    _run();
+    if (_batchMode) {
+      _result = widget.precomputed;
+      _w = widget.width;
+      _h = widget.height;
+    } else {
+      _run();
+    }
+  }
+
+  /// "Berikutnya": add the result to the session (single photos only), then go back.
+  Future<void> _next(bool verdictShown) async {
+    final r = _result;
+    if (!_batchMode && r != null) {
+      final kind = sessionKindFor(r.decision, verdictShown: verdictShown);
+      if (kind != null) {
+        await context.read<Session>().add(kind);
+        if (mounted) {
+          final l = AppLocalizations.of(context);
+          final what = switch (kind) {
+            SessionKind.good => l.verdictGood,
+            SessionKind.damaged => l.verdictDamaged,
+            SessionKind.unsure => l.outcomeUnsure,
+          };
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l.sessionAdded(what)), duration: const Duration(seconds: 2)));
+        }
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _run() async {
     try {
       final grader = context.read<AppServices>().grader;
-      final image = await decodeWithUi(widget.bytes, maxSide: shippedMaxSide);
+      final image = await decodeWithUi(await widget.loadBytes(), maxSide: shippedMaxSide);
       final r = await grader.grade(image);
       if (mounted) {
         setState(() {
@@ -60,8 +120,9 @@ class _ResultScreenState extends State<ResultScreen> {
     final label = await showCorrectionSheet(context);
     if (label == null || !mounted) return;
     final services = context.read<AppServices>();
+    final bytes = await widget.loadBytes();
     await services.corrections.add(
-      widget.bytes,
+      bytes,
       CorrectionEntry(
         time: DateTime.now(),
         source: widget.source.name,
@@ -107,8 +168,9 @@ class _ResultScreenState extends State<ResultScreen> {
                 : ResultView(
                     decision: r.decision,
                     pixels: r.pixels,
-                    // Phase 1: both go back. Phase 2 adds the result to the session on "Berikutnya" only.
-                    onNext: () => Navigator.of(context).pop(),
+                    initialVerdictShown: widget.initialVerdictShown,
+                    onVerdictShown: widget.onVerdictShown,
+                    onNext: _next,
                     onRetake: () => Navigator.of(context).pop(),
                     onWrong: _wrong,
                   ),
@@ -159,9 +221,17 @@ const _damaged = Color(0xFFC62828);
 class ResultView extends StatefulWidget {
   final Decision decision;
   final Uint8List pixels;
-  final VoidCallback onNext;
+
+  /// "Berikutnya", with whether the verdict was shown (a verdict, or "Tetap nilai" tapped).
+  final ValueChanged<bool> onNext;
   final VoidCallback onRetake;
   final VoidCallback onWrong;
+
+  /// "Tetap nilai" already tapped (batch: reopening a tile).
+  final bool initialVerdictShown;
+
+  /// Called when "Tetap nilai" is tapped.
+  final ValueChanged<bool>? onVerdictShown;
 
   const ResultView({
     super.key,
@@ -170,6 +240,8 @@ class ResultView extends StatefulWidget {
     required this.onNext,
     required this.onRetake,
     required this.onWrong,
+    this.initialVerdictShown = false,
+    this.onVerdictShown,
   });
 
   @override
@@ -177,7 +249,7 @@ class ResultView extends StatefulWidget {
 }
 
 class _ResultViewState extends State<ResultView> {
-  bool _gradeAnyway = false;
+  late bool _gradeAnyway = widget.initialVerdictShown;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +263,13 @@ class _ResultViewState extends State<ResultView> {
         if (!showVerdict && d.canGradeAnyway) ...[
           const SizedBox(height: 8),
           Center(
-            child: TextButton(onPressed: () => setState(() => _gradeAnyway = true), child: Text(l.gradeAnyway)),
+            child: TextButton(
+              onPressed: () {
+                setState(() => _gradeAnyway = true);
+                widget.onVerdictShown?.call(true);
+              },
+              child: Text(l.gradeAnyway),
+            ),
           ),
         ],
         const SizedBox(height: 24),
@@ -201,7 +279,7 @@ class _ResultViewState extends State<ResultView> {
         const SizedBox(height: 32),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 18)),
-          onPressed: widget.onNext,
+          onPressed: () => widget.onNext(showVerdict),
           child: Text(l.buttonNext),
         ),
         const SizedBox(height: 12),

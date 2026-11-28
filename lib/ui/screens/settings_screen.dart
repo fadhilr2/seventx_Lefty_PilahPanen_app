@@ -4,10 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app.dart';
+import '../../data/settings_store.dart';
 import '../../l10n/app_localizations.dart';
+import '../widgets/price_sheet.dart';
 import 'onboarding_screen.dart';
+import 'summary_screen.dart' show formatKg, formatRp;
 
-/// Phase 1: correction export and clearing, and the guide. Phase 2 adds berry weight and prices.
+/// Revenue settings (berry weight, the farmer's prices), correction export and clearing, the guide.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -70,11 +73,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final store = context.watch<SettingsStore>();
     final hasAny = (_count ?? 0) > 0;
+    String price(int? v) => v == null ? l.settingsNotSet : '${formatRp(v.toDouble())} / kg';
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
       body: ListView(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(l.settingsRevenueHeader,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.scale_outlined),
+            title: Text(l.settingsWeight),
+            subtitle: Text('${formatKg(store.gramsPerBerry)} g'),
+            onTap: () => showPriceSheet(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.storefront_outlined),
+            title: Text(l.priceFresh),
+            subtitle: Text(price(store.priceFresh)),
+            onTap: () => showPriceSheet(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.blender_outlined),
+            title: Text(l.priceProcess),
+            subtitle: Text(price(store.priceProcess)),
+            onTap: () => showPriceSheet(context),
+          ),
+          const Divider(),
           ListTile(
             leading: const Icon(Icons.fact_check_outlined),
             title: Text(l.settingsCorrections(_count ?? 0)),

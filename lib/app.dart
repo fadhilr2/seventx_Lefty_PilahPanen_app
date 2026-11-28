@@ -12,6 +12,7 @@ import 'core/model/grader.dart';
 import 'data/correction_log.dart';
 import 'data/settings_store.dart';
 import 'l10n/app_localizations.dart';
+import 'state/session.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/onboarding_screen.dart';
 
@@ -20,8 +21,9 @@ class AppServices {
   final Grader grader;
   final SettingsStore settings;
   final CorrectionLog corrections;
+  final Session session;
 
-  AppServices(this.grader, this.settings, this.corrections);
+  AppServices(this.grader, this.settings, this.corrections) : session = Session(settings);
 
   static Future<AppServices> load() async {
     final grader = await Grader.load();
@@ -69,8 +71,12 @@ class _AppState extends State<App> {
         }
         if (!snap.hasData) return _materialApp(home: const _Message());
         final services = snap.data!;
-        return Provider<AppServices>.value(
-          value: services,
+        return MultiProvider(
+          providers: [
+            Provider<AppServices>.value(value: services),
+            ChangeNotifierProvider<SettingsStore>.value(value: services.settings),
+            ChangeNotifierProvider<Session>.value(value: services.session),
+          ],
           child: _materialApp(
             home: services.settings.onboardingSeen ? const HomeScreen() : const OnboardingScreen(firstRun: true),
           ),

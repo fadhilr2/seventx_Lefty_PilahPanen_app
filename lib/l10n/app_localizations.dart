@@ -133,7 +133,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingBody2.
   ///
   /// In id, this message translates to:
-  /// **'Letakkan stroberi di atas alas polos berwarna terang, misalnya kertas putih, di tempat yang cukup terang.'**
+  /// **'Letakkan stroberi di alas polos yang terang, misalnya nampan, talenan, atau kertas. Simpan satu alas di tempat menyortir dan pakai terus. Jika bayangan Anda menutupi alas, nyalakan senter.'**
   String get onboardingBody2;
 
   /// No description provided for @onboardingTitle3.
@@ -319,7 +319,7 @@ abstract class AppLocalizations {
   /// No description provided for @outcomeBusyBackgroundHint.
   ///
   /// In id, this message translates to:
-  /// **'Letakkan satu buah di alas polos dan terang (mis. kertas putih), lalu foto ulang.'**
+  /// **'Letakkan satu buah di alas polos dan terang (mis. nampan, talenan, atau kertas), lalu foto ulang.'**
   String get outcomeBusyBackgroundHint;
 
   /// No description provided for @outcomeNotStrawberry.
@@ -417,6 +417,240 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Tersimpan. Terima kasih!'**
   String get correctionSaved;
+
+  /// No description provided for @homeBatch.
+  ///
+  /// In id, this message translates to:
+  /// **'Banyak foto'**
+  String get homeBatch;
+
+  /// No description provided for @sessionBar.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesi: {good} bagus · {damaged} rusak · {unsure} belum yakin'**
+  String sessionBar(int good, int damaged, int unsure);
+
+  /// No description provided for @sessionAdded.
+  ///
+  /// In id, this message translates to:
+  /// **'Ditambahkan ke sesi: {what}'**
+  String sessionAdded(String what);
+
+  /// No description provided for @summaryTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ringkasan sesi'**
+  String get summaryTitle;
+
+  /// No description provided for @summaryEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada buah di sesi ini. Foto stroberi, lalu tekan Berikutnya.'**
+  String get summaryEmpty;
+
+  /// No description provided for @summaryAdviceGood.
+  ///
+  /// In id, this message translates to:
+  /// **'jual segar'**
+  String get summaryAdviceGood;
+
+  /// No description provided for @summaryAdviceDamaged.
+  ///
+  /// In id, this message translates to:
+  /// **'olah (selai, jus) atau jadikan kompos'**
+  String get summaryAdviceDamaged;
+
+  /// No description provided for @summaryAdviceUnsure.
+  ///
+  /// In id, this message translates to:
+  /// **'foto ulang'**
+  String get summaryAdviceUnsure;
+
+  /// No description provided for @summaryKgNote.
+  ///
+  /// In id, this message translates to:
+  /// **'Berat adalah perkiraan: jumlah buah × {grams} g per buah. Ubah di Pengaturan.'**
+  String summaryKgNote(String grams);
+
+  /// No description provided for @summaryRevenueTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Perkiraan pendapatan'**
+  String get summaryRevenueTitle;
+
+  /// No description provided for @summarySorted.
+  ///
+  /// In id, this message translates to:
+  /// **'Jika disortir'**
+  String get summarySorted;
+
+  /// No description provided for @summaryUnsorted.
+  ///
+  /// In id, this message translates to:
+  /// **'Jika dijual campur (harga olahan)'**
+  String get summaryUnsorted;
+
+  /// No description provided for @summaryGain.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambahan karena disortir'**
+  String get summaryGain;
+
+  /// No description provided for @summaryGainPerKg.
+  ///
+  /// In id, this message translates to:
+  /// **'+{amount} per kg karena disortir'**
+  String summaryGainPerKg(String amount);
+
+  /// No description provided for @summaryPricesMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi harga jual untuk melihat perkiraan pendapatan.'**
+  String get summaryPricesMissing;
+
+  /// No description provided for @summaryPricesButton.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi harga'**
+  String get summaryPricesButton;
+
+  /// No description provided for @summaryAssumptions.
+  ///
+  /// In id, this message translates to:
+  /// **'Harga segar {fresh}/kg · olahan {process}/kg · {grams} g/buah'**
+  String summaryAssumptions(String fresh, String process, String grams);
+
+  /// No description provided for @summaryEdit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get summaryEdit;
+
+  /// No description provided for @summaryEditTooltip.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah harga dan berat'**
+  String get summaryEditTooltip;
+
+  /// No description provided for @summaryNewSession.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesi baru'**
+  String get summaryNewSession;
+
+  /// No description provided for @summaryNewSessionConfirm.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai sesi baru? Hitungan sesi ini akan dihapus.'**
+  String get summaryNewSessionConfirm;
+
+  /// No description provided for @priceSheetTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Harga jual per kg'**
+  String get priceSheetTitle;
+
+  /// No description provided for @priceSheetBody.
+  ///
+  /// In id, this message translates to:
+  /// **'Isi harga dari pembeli Anda dan berat rata-rata satu buah. Bisa diubah kapan saja dari ringkasan sesi atau Pengaturan.'**
+  String get priceSheetBody;
+
+  /// No description provided for @priceFresh.
+  ///
+  /// In id, this message translates to:
+  /// **'Harga jual segar (Rp/kg)'**
+  String get priceFresh;
+
+  /// No description provided for @priceProcess.
+  ///
+  /// In id, this message translates to:
+  /// **'Harga olahan (Rp/kg)'**
+  String get priceProcess;
+
+  /// No description provided for @priceFreshHint.
+  ///
+  /// In id, this message translates to:
+  /// **'contoh: 40.000'**
+  String get priceFreshHint;
+
+  /// No description provided for @priceProcessHint.
+  ///
+  /// In id, this message translates to:
+  /// **'contoh: 10.000'**
+  String get priceProcessHint;
+
+  /// No description provided for @priceSave.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan'**
+  String get priceSave;
+
+  /// No description provided for @priceSkip.
+  ///
+  /// In id, this message translates to:
+  /// **'Lewati'**
+  String get priceSkip;
+
+  /// No description provided for @batchTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Banyak foto'**
+  String get batchTitle;
+
+  /// No description provided for @batchProgress.
+  ///
+  /// In id, this message translates to:
+  /// **'Menilai {done} / {total}'**
+  String batchProgress(int done, int total);
+
+  /// No description provided for @batchCounts.
+  ///
+  /// In id, this message translates to:
+  /// **'{good} bagus · {damaged} rusak · {unsure} belum yakin · {skipped} tidak dihitung'**
+  String batchCounts(int good, int damaged, int unsure, int skipped);
+
+  /// No description provided for @batchAdd.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah ke sesi'**
+  String get batchAdd;
+
+  /// No description provided for @batchAdded.
+  ///
+  /// In id, this message translates to:
+  /// **'Sudah ditambahkan'**
+  String get batchAdded;
+
+  /// No description provided for @batchError.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto gagal dibaca'**
+  String get batchError;
+
+  /// No description provided for @settingsRevenueHeader.
+  ///
+  /// In id, this message translates to:
+  /// **'Perkiraan pendapatan'**
+  String get settingsRevenueHeader;
+
+  /// No description provided for @settingsWeight.
+  ///
+  /// In id, this message translates to:
+  /// **'Berat rata-rata per buah'**
+  String get settingsWeight;
+
+  /// No description provided for @settingsNotSet.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum diisi'**
+  String get settingsNotSet;
+
+  /// No description provided for @weightDialogTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Berat rata-rata per buah (g)'**
+  String get weightDialogTitle;
 
   /// No description provided for @settingsCorrections.
   ///

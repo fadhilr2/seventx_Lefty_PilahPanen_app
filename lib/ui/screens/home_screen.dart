@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../flows.dart';
+import '../widgets/session_bar.dart';
 import 'onboarding_screen.dart';
 import 'self_test_screen.dart';
 import 'settings_screen.dart';
@@ -40,6 +41,8 @@ class HomeScreen extends StatelessWidget {
               Icon(Icons.eco_outlined, size: 96, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 16),
               Text(l.homeSubtitle, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              const Center(child: SessionBar()),
               const Spacer(),
               FilledButton.icon(
                 style: big,
@@ -53,6 +56,13 @@ class HomeScreen extends StatelessWidget {
                 icon: const Icon(Icons.photo_library_outlined, size: 28),
                 label: Text(l.homeGallery),
                 onPressed: () => openGallery(context),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(64), textStyle: const TextStyle(fontSize: 18)),
+                icon: const Icon(Icons.collections_outlined, size: 26),
+                label: Text(l.homeBatch),
+                onPressed: () => openBatch(context),
               ),
               if (!kReleaseMode) ...[
                 const SizedBox(height: 8),

@@ -7,7 +7,7 @@ import 'package:flutter_application_1/ui/screens/result_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget host(Decision d, {VoidCallback? onWrong}) => MaterialApp(
+Widget host(Decision d, {VoidCallback? onWrong, ValueChanged<bool>? onNext}) => MaterialApp(
       locale: const Locale('id'),
       supportedLocales: const [Locale('id')],
       localizationsDelegates: const [
@@ -20,7 +20,7 @@ Widget host(Decision d, {VoidCallback? onWrong}) => MaterialApp(
         body: ResultView(
           decision: d,
           pixels: Uint8List(224 * 224 * 3),
-          onNext: () {},
+          onNext: onNext ?? (_) {},
           onRetake: () {},
           onWrong: onWrong ?? () {},
         ),
@@ -78,11 +78,27 @@ void main() {
     expect(tapped, isTrue);
   });
 
+  testWidgets('"Berikutnya" passes whether the verdict was shown', (tester) async {
+    phone(tester);
+    final got = <bool>[];
+    await tester.pumpWidget(host(const Decision(Outcome.good, Outcome.good, true), onNext: got.add));
+    await tester.tap(find.text('Berikutnya'));
+    expect(got, [true]); // a plain verdict is shown
+
+    await tester.pumpWidget(host(const Decision(Outcome.unsure, Outcome.damaged, false), onNext: got.add));
+    await tester.tap(find.text('Berikutnya'));
+    expect(got.last, isFalse); // unsure, verdict hidden
+    await tester.tap(find.text('Tetap nilai'));
+    await tester.pump();
+    await tester.tap(find.text('Berikutnya'));
+    expect(got.last, isTrue); // after "Tetap nilai"
+  });
+
   testWidgets('busy background shows its hint, and "Tetap nilai" reveals the verdict', (tester) async {
     phone(tester);
     await tester.pumpWidget(host(const Decision(Outcome.busyBackground, Outcome.good, false)));
     expect(find.text('Alas tidak polos'), findsOneWidget);
-    expect(find.text('Letakkan satu buah di alas polos dan terang (mis. kertas putih), lalu foto ulang.'), findsOneWidget);
+    expect(find.text('Letakkan satu buah di alas polos dan terang (mis. nampan, talenan, atau kertas), lalu foto ulang.'), findsOneWidget);
     expect(find.text('Bagus'), findsNothing);
     await tester.tap(find.text('Tetap nilai'));
     await tester.pump();

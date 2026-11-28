@@ -32,7 +32,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get onboardingBody2 =>
-      'Letakkan stroberi di atas alas polos berwarna terang, misalnya kertas putih, di tempat yang cukup terang.';
+      'Letakkan stroberi di alas polos yang terang, misalnya nampan, talenan, atau kertas. Simpan satu alas di tempat menyortir dan pakai terus. Jika bayangan Anda menutupi alas, nyalakan senter.';
 
   @override
   String get onboardingTitle3 => 'Penuhi bingkai';
@@ -135,7 +135,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get outcomeBusyBackgroundHint =>
-      'Letakkan satu buah di alas polos dan terang (mis. kertas putih), lalu foto ulang.';
+      'Letakkan satu buah di alas polos dan terang (mis. nampan, talenan, atau kertas), lalu foto ulang.';
 
   @override
   String get outcomeNotStrawberry => 'Bukan stroberi?';
@@ -188,6 +188,141 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get correctionSaved => 'Tersimpan. Terima kasih!';
+
+  @override
+  String get homeBatch => 'Banyak foto';
+
+  @override
+  String sessionBar(int good, int damaged, int unsure) {
+    return 'Sesi: $good bagus · $damaged rusak · $unsure belum yakin';
+  }
+
+  @override
+  String sessionAdded(String what) {
+    return 'Ditambahkan ke sesi: $what';
+  }
+
+  @override
+  String get summaryTitle => 'Ringkasan sesi';
+
+  @override
+  String get summaryEmpty =>
+      'Belum ada buah di sesi ini. Foto stroberi, lalu tekan Berikutnya.';
+
+  @override
+  String get summaryAdviceGood => 'jual segar';
+
+  @override
+  String get summaryAdviceDamaged => 'olah (selai, jus) atau jadikan kompos';
+
+  @override
+  String get summaryAdviceUnsure => 'foto ulang';
+
+  @override
+  String summaryKgNote(String grams) {
+    return 'Berat adalah perkiraan: jumlah buah × $grams g per buah. Ubah di Pengaturan.';
+  }
+
+  @override
+  String get summaryRevenueTitle => 'Perkiraan pendapatan';
+
+  @override
+  String get summarySorted => 'Jika disortir';
+
+  @override
+  String get summaryUnsorted => 'Jika dijual campur (harga olahan)';
+
+  @override
+  String get summaryGain => 'Tambahan karena disortir';
+
+  @override
+  String summaryGainPerKg(String amount) {
+    return '+$amount per kg karena disortir';
+  }
+
+  @override
+  String get summaryPricesMissing =>
+      'Isi harga jual untuk melihat perkiraan pendapatan.';
+
+  @override
+  String get summaryPricesButton => 'Isi harga';
+
+  @override
+  String summaryAssumptions(String fresh, String process, String grams) {
+    return 'Harga segar $fresh/kg · olahan $process/kg · $grams g/buah';
+  }
+
+  @override
+  String get summaryEdit => 'Ubah';
+
+  @override
+  String get summaryEditTooltip => 'Ubah harga dan berat';
+
+  @override
+  String get summaryNewSession => 'Sesi baru';
+
+  @override
+  String get summaryNewSessionConfirm =>
+      'Mulai sesi baru? Hitungan sesi ini akan dihapus.';
+
+  @override
+  String get priceSheetTitle => 'Harga jual per kg';
+
+  @override
+  String get priceSheetBody =>
+      'Isi harga dari pembeli Anda dan berat rata-rata satu buah. Bisa diubah kapan saja dari ringkasan sesi atau Pengaturan.';
+
+  @override
+  String get priceFresh => 'Harga jual segar (Rp/kg)';
+
+  @override
+  String get priceProcess => 'Harga olahan (Rp/kg)';
+
+  @override
+  String get priceFreshHint => 'contoh: 40.000';
+
+  @override
+  String get priceProcessHint => 'contoh: 10.000';
+
+  @override
+  String get priceSave => 'Simpan';
+
+  @override
+  String get priceSkip => 'Lewati';
+
+  @override
+  String get batchTitle => 'Banyak foto';
+
+  @override
+  String batchProgress(int done, int total) {
+    return 'Menilai $done / $total';
+  }
+
+  @override
+  String batchCounts(int good, int damaged, int unsure, int skipped) {
+    return '$good bagus · $damaged rusak · $unsure belum yakin · $skipped tidak dihitung';
+  }
+
+  @override
+  String get batchAdd => 'Tambah ke sesi';
+
+  @override
+  String get batchAdded => 'Sudah ditambahkan';
+
+  @override
+  String get batchError => 'Foto gagal dibaca';
+
+  @override
+  String get settingsRevenueHeader => 'Perkiraan pendapatan';
+
+  @override
+  String get settingsWeight => 'Berat rata-rata per buah';
+
+  @override
+  String get settingsNotSet => 'Belum diisi';
+
+  @override
+  String get weightDialogTitle => 'Berat rata-rata per buah (g)';
 
   @override
   String settingsCorrections(int count) {

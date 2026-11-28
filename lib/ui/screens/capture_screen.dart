@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../flows.dart';
+import '../widgets/session_bar.dart';
 
 /// Back camera with a square frame guide. The frame is only a guide: the crop itself finds the
 /// berry anywhere in the photo.
@@ -128,6 +129,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
       body: SafeArea(
         child: Column(
           children: [
+            const Padding(padding: EdgeInsets.only(bottom: 8), child: SessionBar(dark: true)),
             Expanded(child: _preview(l)),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 32),
