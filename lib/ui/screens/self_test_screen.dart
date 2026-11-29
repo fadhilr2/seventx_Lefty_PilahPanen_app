@@ -18,6 +18,8 @@ import 'package:provider/provider.dart';
 import '../../app.dart';
 import '../../core/decision.dart';
 import '../../core/decode.dart';
+import '../../core/live/yuv.dart';
+import '../../core/live/yuv_synth.dart';
 import '../../core/model/grader.dart';
 import '../../core/preprocess/berry_crop.dart';
 import '../../core/quality.dart';
@@ -126,6 +128,33 @@ class _Row {
           'ms decode $msDecode crop $msCrop gate $msGate infer $msInfer total $msTotal';
 }
 
+/// Phase 3: the live path (synthetic YUV420 frame -> gradeFrame) against the still path (mode C).
+class _LiveRow {
+  final String file;
+  final String? error;
+  final Decision? still, live;
+  final double? pStill, pLive;
+  final int ms;
+  const _LiveRow(this.file, {this.error, this.still, this.live, this.pStill, this.pLive, this.ms = 0});
+
+  static const pTol = 0.05;
+
+  bool get pOk => (pStill == null && pLive == null) || (pStill != null && pLive != null && (pStill! - pLive!).abs() <= pTol);
+  bool get pass => error == null && still?.outcome == live?.outcome && pOk;
+
+  String get logLine => error != null
+      ? 'SELFTEST live $file ERROR $error'
+      : 'SELFTEST live $file ${pass ? 'PASS' : 'FAIL'} still $still p ${pStill?.toStringAsFixed(5)} '
+          'live $live p ${pLive?.toStringAsFixed(5)} ms $ms';
+}
+
+/// Rotation used for the synthetic frames: most back cameras have sensorOrientation 90.
+const _liveRotation = 90;
+
+/// Top-level, so the closure sent to Isolate.run can't capture the screen's state.
+Future<LiveFrame> _synthFrame(RgbImage image) =>
+    Isolate.run(() => rgbToYuvFrame(image, rotation: _liveRotation, chromaPixelStride: 2));
+
 class SelfTestScreen extends StatefulWidget {
   const SelfTestScreen({super.key});
 
@@ -135,6 +164,7 @@ class SelfTestScreen extends StatefulWidget {
 
 class _SelfTestScreenState extends State<SelfTestScreen> {
   final _rows = <_Row>[];
+  final _liveRows = <_LiveRow>[];
   String _status = 'Press Run.';
   bool _running = false;
 
@@ -142,6 +172,7 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
     setState(() {
       _running = true;
       _rows.clear();
+      _liveRows.clear();
       _status = 'Loading model…';
     });
     // The app's shared grader (loaded once at start); it uses the app's DecisionConfig.
@@ -174,6 +205,12 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
           debugPrint(row.logLine);
           setState(() => _rows.add(row));
         }
+      }
+      for (final file in files) {
+        setState(() => _status = 'Live path: $file');
+        final row = await _runLive(grader, File('${dir.path}/$file'));
+        debugPrint(row.logLine);
+        setState(() => _liveRows.add(row));
       }
       setState(() => _status = _summary());
       for (final line in _summary().split('\n')) {
@@ -231,6 +268,21 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
     }
   }
 
+  Future<_LiveRow> _runLive(Grader grader, File f) async {
+    final name = f.uri.pathSegments.last;
+    try {
+      final image = await decodeWithUi(await f.readAsBytes(), maxSide: 1600);
+      final still = await grader.grade(image);
+      final frame = await _synthFrame(image);
+      final sw = Stopwatch()..start();
+      final live = await grader.gradeFrame(frame, _liveRotation);
+      return _LiveRow(name,
+          still: still.decision, live: live.decision, pStill: still.p, pLive: live.p, ms: sw.elapsedMilliseconds);
+    } catch (e) {
+      return _LiveRow(name, error: '$e');
+    }
+  }
+
   String _summary() {
     final lines = <String>[];
     for (final mode in DecodeMode.values) {
@@ -242,6 +294,13 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
       final median = ms.isEmpty ? 0 : ms[ms.length ~/ 2];
       lines.add('${mode.code} (${mode.label}): '
           '${failed == 0 ? 'ALL PASS' : '$failed FAILED'} of ${withRef.length}, median $median ms/photo');
+    }
+    if (_liveRows.isNotEmpty) {
+      final failed = _liveRows.where((r) => !r.pass).length;
+      final ms = _liveRows.where((r) => r.error == null).map((r) => r.ms).toList()..sort();
+      lines.add('Live path (synthetic YUV, rot $_liveRotation): '
+          '${failed == 0 ? 'ALL PASS' : '$failed FAILED'} of ${_liveRows.length}, '
+          'median ${ms.isEmpty ? 0 : ms[ms.length ~/ 2]} ms/frame');
     }
     return lines.join('\n');
   }
@@ -267,8 +326,9 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
           const Divider(height: 1),
           Expanded(
             child: ListView.builder(
-              itemCount: _rows.length,
-              itemBuilder: (context, i) => _RowTile(_rows[i]),
+              itemCount: _rows.length + _liveRows.length,
+              itemBuilder: (context, i) =>
+                  i < _rows.length ? _RowTile(_rows[i]) : _LiveRowTile(_liveRows[i - _rows.length]),
             ),
           ),
         ],
@@ -304,6 +364,25 @@ class _RowTile extends StatelessWidget {
       leading: CircleAvatar(backgroundColor: colour, radius: 14, child: Text(r.mode.code)),
       title: Text('${r.file}${r.hasRef ? '' : ' (no reference)'}'),
       subtitle: Text(detail),
+      isThreeLine: true,
+    );
+  }
+}
+
+class _LiveRowTile extends StatelessWidget {
+  final _LiveRow r;
+  const _LiveRowTile(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: CircleAvatar(backgroundColor: r.pass ? Colors.green : Colors.red, radius: 14, child: const Text('L')),
+      title: Text('${r.file} (live path)'),
+      subtitle: Text(r.error ??
+          'still ${r.still} P ${r.pStill?.toStringAsFixed(4)}\n'
+              'live ${r.live} P ${r.pLive?.toStringAsFixed(4)} (|ΔP| ≤ ${_LiveRow.pTol})\n'
+              'ms (convert+crop+models): ${r.ms}'),
       isThreeLine: true,
     );
   }

@@ -1,6 +1,7 @@
 /// Loads the models and metadata once, and grades one upright photo: crop (in an isolate),
 /// then the gate ("is it a strawberry?", if the export has one) and the grader, each in
 /// tflite_flutter's IsolateInterpreter. Both models get the same crop.
+/// [Grader.gradeFrame] does the same for a live camera frame (plans/phase3.md).
 library;
 
 import 'dart:convert';
@@ -12,6 +13,7 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 
 import '../../data/metadata.dart';
 import '../decision.dart';
+import '../live/yuv.dart';
 import '../preprocess/berry_crop.dart';
 import '../quality.dart';
 
@@ -43,14 +45,24 @@ class GradeResult {
   /// How plain and light the photo's border is (measured even when no berry was found).
   final Background? background;
 
+  /// Size of the upright image [box] refers to (0 when unknown).
+  final int imageWidth, imageHeight;
+
   const GradeResult(this.p, this.box, this.pixels, this.quality, this.decision, this.msCrop, this.msInfer,
-      {this.gateScore, this.msGate = 0, this.background});
+      {this.gateScore, this.msGate = 0, this.background, this.imageWidth = 0, this.imageHeight = 0});
 }
 
 class _CropOut {
   final FitPadResult fp;
   final QualityReport quality;
-  _CropOut(this.fp, this.quality);
+  final int width, height;
+  _CropOut(this.fp, this.quality, this.width, this.height);
+}
+
+/// Crop + quality: the part that runs in Isolate.run.
+_CropOut _cropAndMeasure(RgbImage image, CropParams crop) {
+  final fp = fitPadImage(image, crop);
+  return _CropOut(fp, measureQuality(fp.pixels, crop.size, fp.contentRect), image.width, image.height);
 }
 
 class Grader {
@@ -112,18 +124,33 @@ class Grader {
   /// Grades one upright RGB photo. Calls are run one at a time: IsolateInterpreter.run
   /// silently does nothing if it is called while busy.
   Future<GradeResult> grade(RgbImage image) {
-    final next = _queue.then((_) => _grade(image));
+    final crop = meta.crop;
+    return _enqueue(() => _cropStill(image, crop));
+  }
+
+  /// Grades one live camera frame: YUV -> upright RGB (rotated by [rotation], the sensor
+  /// orientation), then the same crop and models as [grade]. The conversion and the crop share one
+  /// Isolate.run, so the RGB never comes back to the main isolate. Same queue as [grade].
+  Future<GradeResult> gradeFrame(LiveFrame frame, int rotation) {
+    final crop = meta.crop;
+    return _enqueue(() => _cropFrame(frame, rotation, crop));
+  }
+
+  // Static, so the closures sent to Isolate.run can't capture `this` (the interpreters' ports).
+  static Future<_CropOut> _cropStill(RgbImage image, CropParams crop) =>
+      Isolate.run(() => _cropAndMeasure(image, crop));
+  static Future<_CropOut> _cropFrame(LiveFrame frame, int rotation, CropParams crop) =>
+      Isolate.run(() => _cropAndMeasure(yuvToRgb(frame, rotation: rotation), crop));
+
+  Future<GradeResult> _enqueue(Future<_CropOut> Function() cropStep) {
+    final next = _queue.then((_) => _grade(cropStep));
     _queue = next.then((_) {}, onError: (_) {});
     return next;
   }
 
-  Future<GradeResult> _grade(RgbImage image) async {
-    final crop = meta.crop;
+  Future<GradeResult> _grade(Future<_CropOut> Function() cropStep) async {
     final sw = Stopwatch()..start();
-    final c = await Isolate.run(() {
-      final fp = fitPadImage(image, crop);
-      return _CropOut(fp, measureQuality(fp.pixels, crop.size, fp.contentRect));
-    });
+    final c = await cropStep();
     final fp = c.fp;
     final msCrop = sw.elapsedMilliseconds;
     double? p, gateScore;
@@ -146,7 +173,11 @@ class Grader {
         background: fp.background,
         config: config);
     return GradeResult(p, fp.box, fp.pixels, c.quality, decision, msCrop, msInfer,
-        gateScore: gateScore, msGate: msGate, background: fp.background);
+        gateScore: gateScore,
+        msGate: msGate,
+        background: fp.background,
+        imageWidth: c.width,
+        imageHeight: c.height);
   }
 
   Future<void> close() async {

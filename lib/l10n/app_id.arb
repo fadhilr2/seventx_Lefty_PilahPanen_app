@@ -32,6 +32,11 @@
   "captureError": "Kamera bermasalah: {error}",
   "@captureError": { "placeholders": { "error": { "type": "String" } } },
 
+  "modePhoto": "Foto",
+  "modeLive": "Langsung",
+  "liveTake": "Ambil",
+  "liveAim": "Arahkan ke satu buah",
+
   "resultTitle": "Hasil",
   "resultGrading": "Menilai…",
   "resultError": "Foto tidak bisa dinilai: {error}",

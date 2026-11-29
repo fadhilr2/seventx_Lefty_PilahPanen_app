@@ -94,6 +94,18 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get modePhoto => 'Foto';
+
+  @override
+  String get modeLive => 'Langsung';
+
+  @override
+  String get liveTake => 'Ambil';
+
+  @override
+  String get liveAim => 'Arahkan ke satu buah';
+
+  @override
   String get resultTitle => 'Hasil';
 
   @override

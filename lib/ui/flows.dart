@@ -11,7 +11,7 @@ import 'screens/capture_screen.dart';
 import 'screens/result_screen.dart';
 import 'screens/summary_screen.dart';
 
-enum PhotoSource { camera, gallery, batch }
+enum PhotoSource { camera, gallery, batch, live }
 
 Future<void> openCamera(BuildContext context) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CaptureScreen()));

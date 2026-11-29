@@ -244,6 +244,30 @@ abstract class AppLocalizations {
   /// **'Kamera bermasalah: {error}'**
   String captureError(String error);
 
+  /// No description provided for @modePhoto.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto'**
+  String get modePhoto;
+
+  /// No description provided for @modeLive.
+  ///
+  /// In id, this message translates to:
+  /// **'Langsung'**
+  String get modeLive;
+
+  /// No description provided for @liveTake.
+  ///
+  /// In id, this message translates to:
+  /// **'Ambil'**
+  String get liveTake;
+
+  /// No description provided for @liveAim.
+  ///
+  /// In id, this message translates to:
+  /// **'Arahkan ke satu buah'**
+  String get liveAim;
+
   /// No description provided for @resultTitle.
   ///
   /// In id, this message translates to:

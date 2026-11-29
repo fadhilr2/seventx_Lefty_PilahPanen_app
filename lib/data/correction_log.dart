@@ -12,7 +12,7 @@ import 'package:archive/archive.dart';
 
 class CorrectionEntry {
   final DateTime time;
-  final String source; // 'camera' or 'gallery'
+  final String source; // PhotoSource.name: 'camera', 'gallery', 'batch' or 'live'
   final String decodeMode;
   final int width, height;
   final List<int>? box;
