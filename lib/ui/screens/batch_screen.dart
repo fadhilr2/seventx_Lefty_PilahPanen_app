@@ -10,6 +10,7 @@ import '../../core/revenue.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/session.dart';
 import '../flows.dart';
+import '../theme.dart';
 import 'result_screen.dart';
 import 'summary_screen.dart';
 
@@ -121,8 +122,17 @@ class _BatchScreenState extends State<BatchScreen> {
                     const SizedBox(height: 8),
                     Text(l.batchProgress(_done, _items.length), textAlign: TextAlign.center),
                   ] else
-                    Text(l.batchCounts(t.good, t.damaged, t.unsure, skipped),
-                        style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _CountChip(colour: VerdictColors.good, label: l.verdictGood, count: t.good),
+                        _CountChip(colour: VerdictColors.damaged, label: l.verdictDamaged, count: t.damaged),
+                        _CountChip(colour: VerdictColors.unsure, label: l.outcomeUnsure, count: t.unsure),
+                        _CountChip(colour: Colors.blueGrey, label: l.batchSkipped, count: skipped),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -172,9 +182,9 @@ class _Tile extends StatelessWidget {
       );
     }
     final (colour, icon) = switch (item.kind) {
-      SessionKind.good => (const Color(0xFF2E7D32), Icons.check_circle),
-      SessionKind.damaged => (const Color(0xFFC62828), Icons.warning_rounded),
-      _ => (Colors.orange.shade800, Icons.help),
+      SessionKind.good => (VerdictColors.good, Icons.check_circle),
+      SessionKind.damaged => (VerdictColors.damaged, Icons.warning_rounded),
+      _ => (VerdictColors.unsure, Icons.help),
     };
     final label = switch (item.kind) {
       SessionKind.good => l.verdictGood,
@@ -188,6 +198,12 @@ class _Tile extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           FittedBox(child: CropPreview(key: ObjectKey(r), pixels: r.pixels, size: 224)),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: colour, width: 3),
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
           Positioned(
             left: 4,
             right: 4,
@@ -212,6 +228,28 @@ class _Tile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One count in the batch header, e.g. "Bagus 21", tinted in its verdict colour.
+class _CountChip extends StatelessWidget {
+  final Color colour;
+  final String label;
+  final int count;
+  const _CountChip({required this.colour, required this.label, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: colour.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colour.withValues(alpha: 0.5)),
+      ),
+      child: Text('$label $count',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colour, fontWeight: FontWeight.w700)),
     );
   }
 }

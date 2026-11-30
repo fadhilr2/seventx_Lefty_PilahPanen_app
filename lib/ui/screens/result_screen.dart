@@ -1,6 +1,6 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +13,8 @@ import '../../data/correction_log.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/session.dart';
 import '../flows.dart';
+import '../theme.dart';
+import 'tray_result_screen.dart';
 
 /// The decode mode the app ships with (Phase 0: mode C, dart:ui, longer side <= 1600 px).
 const shippedMaxSide = 1600;
@@ -101,7 +103,21 @@ class _ResultScreenState extends State<ResultScreen> {
     try {
       final grader = context.read<AppServices>().grader;
       final image = await decodeWithUi(await widget.loadBytes(), maxSide: shippedMaxSide);
-      final r = await grader.grade(image);
+      final photo = await grader.gradePhoto(image);
+      final tray = photo.tray;
+      if (tray != null) {
+        // 2+ berries: the tray result, from the same detection (plans/foto_auto.md).
+        if (!kReleaseMode) debugPrint('FOTO route tray n ${photo.detected}');
+        if (mounted) {
+          final bytes = await widget.loadBytes();
+          if (!mounted) return;
+          await Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => TrayResultScreen(bytes: bytes, precomputed: tray)));
+        }
+        return;
+      }
+      if (!kReleaseMode) debugPrint('FOTO route single n ${photo.detected}');
+      final r = photo.single!;
       if (mounted) {
         setState(() {
           _result = r;
@@ -112,6 +128,14 @@ class _ResultScreenState extends State<ResultScreen> {
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
+  }
+
+  /// "Coba mode Nampan": the same photo, graded as a tray (no reshoot).
+  Future<void> _tryTray() async {
+    final bytes = await widget.loadBytes();
+    if (!mounted) return;
+    await Navigator.of(context)
+        .pushReplacement(MaterialPageRoute<void>(builder: (_) => TrayResultScreen(bytes: bytes)));
   }
 
   Future<void> _wrong() async {
@@ -168,6 +192,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 : ResultView(
                     decision: r.decision,
                     pixels: r.pixels,
+                    onTryTray: _batchMode || !context.read<AppServices>().grader.hasDetector ? null : _tryTray,
                     initialVerdictShown: widget.initialVerdictShown,
                     onVerdictShown: widget.onVerdictShown,
                     onNext: _next,
@@ -214,8 +239,8 @@ Future<String?> showCorrectionSheet(BuildContext context) {
   );
 }
 
-const _good = Color(0xFF2E7D32);
-const _damaged = Color(0xFFC62828);
+const _good = VerdictColors.good;
+const _damaged = VerdictColors.damaged;
 
 /// Shows one decision: the verdict (or why there is none), the crop preview and the buttons.
 class ResultView extends StatefulWidget {
@@ -233,6 +258,9 @@ class ResultView extends StatefulWidget {
   /// Called when "Tetap nilai" is tapped.
   final ValueChanged<bool>? onVerdictShown;
 
+  /// "Coba mode Nampan", shown for a busy background (often a pile): grade the photo as a tray.
+  final VoidCallback? onTryTray;
+
   const ResultView({
     super.key,
     required this.decision,
@@ -242,6 +270,7 @@ class ResultView extends StatefulWidget {
     required this.onWrong,
     this.initialVerdictShown = false,
     this.onVerdictShown,
+    this.onTryTray,
   });
 
   @override
@@ -257,11 +286,20 @@ class _ResultViewState extends State<ResultView> {
     final d = widget.decision;
     final showVerdict = d.isVerdict || (_gradeAnyway && d.verdict != null);
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         if (showVerdict) _Verdict(d) else _Uncertain(d.outcome),
+        if (!showVerdict && d.outcome == Outcome.busyBackground && widget.onTryTray != null) ...[
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: widget.onTryTray,
+            icon: const Icon(Icons.grid_view_outlined),
+            label: Text(l.resultTryTray),
+          ),
+        ],
         if (!showVerdict && d.canGradeAnyway) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Center(
             child: TextButton(
               onPressed: () {
@@ -272,13 +310,22 @@ class _ResultViewState extends State<ResultView> {
             ),
           ),
         ],
-        const SizedBox(height: 24),
-        Text(l.cropPreview, style: Theme.of(context).textTheme.labelLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Center(child: CropPreview(pixels: widget.pixels, size: 224)),
-        const SizedBox(height: 32),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Text(l.cropPreview, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                CropPreview(pixels: widget.pixels, size: 224),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), textStyle: const TextStyle(fontSize: 18)),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
           onPressed: () => widget.onNext(showVerdict),
           child: Text(l.buttonNext),
         ),
@@ -287,7 +334,7 @@ class _ResultViewState extends State<ResultView> {
           children: [
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: widget.onRetake,
                 child: Text(l.buttonRetake),
               ),
@@ -295,7 +342,7 @@ class _ResultViewState extends State<ResultView> {
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: widget.onWrong,
                 child: Text(l.buttonWrong),
               ),
@@ -303,6 +350,50 @@ class _ResultViewState extends State<ResultView> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The big tinted card at the top of a result: icon in a coloured circle, an optional small
+/// label, the title, and one line of advice or a hint.
+class _HeroCard extends StatelessWidget {
+  final Color colour, container;
+  final IconData icon;
+  final String? small;
+  final String title;
+  final TextStyle? titleStyle;
+  final String body;
+  const _HeroCard({
+    required this.colour,
+    required this.container,
+    required this.icon,
+    this.small,
+    required this.title,
+    this.titleStyle,
+    required this.body,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      decoration: BoxDecoration(color: container, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        children: [
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+            child: Icon(icon, color: Colors.white, size: 52),
+          ),
+          const SizedBox(height: 12),
+          if (small != null) Text(small!, style: text.titleMedium?.copyWith(color: colour)),
+          Text(title, style: titleStyle, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(body, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w500), textAlign: TextAlign.center),
+        ],
+      ),
     );
   }
 }
@@ -316,17 +407,14 @@ class _Verdict extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final good = d.verdict == Outcome.good;
     final colour = good ? _good : _damaged;
-    return Column(
-      children: [
-        Icon(good ? Icons.check_circle : Icons.warning_rounded, color: colour, size: 96),
-        Text(d.veryLikely ? l.confidenceVeryLikely : l.confidenceLikely,
-            style: Theme.of(context).textTheme.titleMedium),
-        Text(good ? l.verdictGood : l.verdictDamaged,
-            style: Theme.of(context).textTheme.displayMedium?.copyWith(color: colour, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text(good ? l.adviceGood : l.adviceDamaged,
-            style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-      ],
+    return _HeroCard(
+      colour: colour,
+      container: good ? VerdictColors.goodContainer : VerdictColors.damagedContainer,
+      icon: good ? Icons.check_rounded : Icons.priority_high_rounded,
+      small: d.veryLikely ? l.confidenceVeryLikely : l.confidenceLikely,
+      title: good ? l.verdictGood : l.verdictDamaged,
+      titleStyle: Theme.of(context).textTheme.displayMedium?.copyWith(color: colour),
+      body: good ? l.adviceGood : l.adviceDamaged,
     );
   }
 }
@@ -346,13 +434,13 @@ class _Uncertain extends StatelessWidget {
       Outcome.blurry => (Icons.blur_on, l.outcomeBlurry, l.outcomeBlurryHint),
       _ => (Icons.help_outline, l.outcomeUnsure, l.outcomeUnsureHint),
     };
-    return Column(
-      children: [
-        Icon(icon, size: 96, color: Colors.orange.shade800),
-        Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Text(hint, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-      ],
+    return _HeroCard(
+      colour: VerdictColors.unsure,
+      container: VerdictColors.unsureContainer,
+      icon: icon,
+      title: title,
+      titleStyle: Theme.of(context).textTheme.headlineMedium,
+      body: hint,
     );
   }
 }

@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -22,7 +23,11 @@ import '../../core/live/yuv.dart';
 import '../../core/live/yuv_synth.dart';
 import '../../core/model/grader.dart';
 import '../../core/preprocess/berry_crop.dart';
+import '../../core/preprocess/pillow_ops.dart' show thumbnail;
 import '../../core/quality.dart';
+import '../../core/tray/tray_grader.dart';
+import '../../features.dart';
+import 'result_screen.dart' show shippedMaxSide;
 
 const _pushCommand = 'adb push export/test_vectors /sdcard/Android/data/com.example.flutter_application_1/files/';
 
@@ -148,6 +153,112 @@ class _LiveRow {
           'live $live p ${pLive?.toStringAsFixed(5)} ms $ms';
 }
 
+/// Phase 4: one tray vector (test_vectors/detector/detector_vectors.json) through [Grader.gradeTray].
+/// "T-A" (parity): image package decode + Pillow thumbnail, as notebook 06 did.
+/// "T-C" (shipped): dart:ui at most 1600 px, which resizes differently: a sanity check.
+class _TrayRow {
+  final String file;
+  final bool parity;
+  final String? error;
+  final int got, want, matched;
+  final double worstIou, worstDp;
+  final int msDetect, msCrop, msGrade;
+  const _TrayRow(this.file, this.parity,
+      {this.error,
+      this.got = 0,
+      this.want = 0,
+      this.matched = 0,
+      this.worstIou = 1,
+      this.worstDp = 0,
+      this.msDetect = 0,
+      this.msCrop = 0,
+      this.msGrade = 0});
+
+  String get mode => parity ? 'T-A' : 'T-C';
+  int get msTotal => msDetect + msCrop + msGrade;
+
+  bool get pass {
+    if (error != null) return false;
+    if (parity) return got == want && matched == want && worstIou >= 0.9 && worstDp <= 0.02;
+    return (got - want).abs() <= 1 && matched >= want - 1 && worstIou >= 0.8 && worstDp <= 0.05;
+  }
+
+  String get logLine => error != null
+      ? 'SELFTEST tray $mode $file ERROR $error'
+      : 'SELFTEST tray $mode $file ${pass ? 'PASS' : 'FAIL'} n $got (want $want) matched $matched '
+          'worst IoU ${worstIou.toStringAsFixed(3)} worst dp ${worstDp.toStringAsFixed(4)} '
+          'ms detect $msDetect crop $msCrop grade $msGrade';
+}
+
+/// Nampan's framing aid: the vector photo as a synthetic YUV frame through [Grader.detectFrame],
+/// against [Grader.detect] on the mode C still. PASS when the counts differ by at most one.
+class _TrayLiveRow {
+  final String file;
+  final String? error;
+  final int live, still, graded, ms;
+  const _TrayLiveRow(this.file, {this.error, this.live = 0, this.still = 0, this.graded = 0, this.ms = 0});
+
+  bool get pass => error == null && (live - still).abs() <= 1;
+
+  String get logLine => error != null
+      ? 'SELFTEST traylive $file ERROR $error'
+      : 'SELFTEST traylive $file ${pass ? 'PASS' : 'FAIL'} n $live (still $still) graded $graded ms $ms';
+}
+
+/// Foto mode's routing (plans/foto_auto.md): the vector photo (mode C) through [Grader.gradePhoto].
+/// Expected: the tray result when the vector has 2+ boxes, the single result otherwise.
+class _AutoRow {
+  final String file;
+  final String? error;
+  final bool tray, wantTray;
+  final int detected, ms;
+  const _AutoRow(this.file, {this.error, this.tray = false, this.wantTray = false, this.detected = 0, this.ms = 0});
+
+  bool get pass => error == null && tray == wantTray;
+  String _r(bool t) => t ? 'tray' : 'single';
+
+  String get logLine => error != null
+      ? 'SELFTEST auto $file ERROR $error'
+      : 'SELFTEST auto $file ${pass ? 'PASS' : 'FAIL'} route ${_r(tray)} (want ${_r(wantTray)}) n $detected ms $ms';
+}
+
+/// Greedy matching, best IoU first, each box used once (notebook 06). Pairs below [minIou] don't
+/// match. Returns (matched, worst IoU among matches, worst |dp| among matches).
+(int, double, double) _matchTray(TrayResult r, List<Map<String, dynamic>> want, {double minIou = 0.5}) {
+  double iou(List<double> a, List<double> b) {
+    final ix = math.max(0.0, math.min(a[2], b[2]) - math.max(a[0], b[0]));
+    final iy = math.max(0.0, math.min(a[3], b[3]) - math.max(a[1], b[1]));
+    final inter = ix * iy;
+    final u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+    return u <= 0 ? 0 : inter / u;
+  }
+
+  final pairs = <(double, int, int)>[];
+  for (var i = 0; i < r.berries.length; i++) {
+    final d = r.berries[i].detection;
+    for (var j = 0; j < want.length; j++) {
+      final b = (want[j]['box'] as List).cast<num>().map((v) => v.toDouble()).toList();
+      final v = iou([d.x0, d.y0, d.x1, d.y1], b);
+      if (v >= minIou) pairs.add((v, i, j));
+    }
+  }
+  pairs.sort((a, b) => b.$1.compareTo(a.$1));
+  final usedI = <int>{}, usedJ = <int>{};
+  var worstIou = 1.0, worstDp = 0.0;
+  for (final (v, i, j) in pairs) {
+    if (usedI.contains(i) || usedJ.contains(j)) continue;
+    usedI.add(i);
+    usedJ.add(j);
+    worstIou = math.min(worstIou, v);
+    worstDp = math.max(worstDp, (r.berries[i].p - (want[j]['p_damaged'] as num).toDouble()).abs());
+  }
+  return (usedI.length, worstIou, worstDp);
+}
+
+/// Top-level, so the closure sent to Isolate.run can't capture the screen's state.
+Future<RgbImage> _decodeParity(Uint8List bytes, int longSide) =>
+    Isolate.run(() => thumbnail(decodeWithImagePkg(bytes), longSide));
+
 /// Rotation used for the synthetic frames: most back cameras have sensorOrientation 90.
 const _liveRotation = 90;
 
@@ -165,6 +276,9 @@ class SelfTestScreen extends StatefulWidget {
 class _SelfTestScreenState extends State<SelfTestScreen> {
   final _rows = <_Row>[];
   final _liveRows = <_LiveRow>[];
+  final _trayRows = <_TrayRow>[];
+  final _trayLiveRows = <_TrayLiveRow>[];
+  final _autoRows = <_AutoRow>[];
   String _status = 'Press Run.';
   bool _running = false;
 
@@ -173,6 +287,9 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
       _running = true;
       _rows.clear();
       _liveRows.clear();
+      _trayRows.clear();
+      _trayLiveRows.clear();
+      _autoRows.clear();
       _status = 'Loading model…';
     });
     // The app's shared grader (loaded once at start); it uses the app's DecisionConfig.
@@ -211,6 +328,30 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
         final row = await _runLive(grader, File('${dir.path}/$file'));
         debugPrint(row.logLine);
         setState(() => _liveRows.add(row));
+      }
+      final trayJson = File('${dir.path}/detector/detector_vectors.json');
+      if (grader.hasDetector && trayJson.existsSync()) {
+        final dv = jsonDecode(await trayJson.readAsString()) as Map<String, dynamic>;
+        for (final parity in [true, false]) {
+          for (final v in (dv['vectors'] as List).cast<Map<String, dynamic>>()) {
+            setState(() => _status = 'Tray ${parity ? 'T-A' : 'T-C'}: ${v['file']}');
+            final row = await _runTray(grader, dir, v, parity);
+            debugPrint(row.logLine);
+            setState(() => _trayRows.add(row));
+          }
+        }
+        for (final v in (dv['vectors'] as List).cast<Map<String, dynamic>>()) {
+          setState(() => _status = 'Tray live: ${v['file']}');
+          final row = await _runTrayLive(grader, dir, v['file'] as String);
+          debugPrint(row.logLine);
+          setState(() => _trayLiveRows.add(row));
+        }
+        for (final v in (dv['vectors'] as List).cast<Map<String, dynamic>>()) {
+          setState(() => _status = 'Foto auto: ${v['file']}');
+          final row = await _runAuto(grader, dir, v['file'] as String, routeToTray((v['boxes'] as List).length));
+          debugPrint(row.logLine);
+          setState(() => _autoRows.add(row));
+        }
       }
       setState(() => _status = _summary());
       for (final line in _summary().split('\n')) {
@@ -283,6 +424,59 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
     }
   }
 
+  Future<_TrayRow> _runTray(Grader grader, Directory dir, Map<String, dynamic> v, bool parity) async {
+    final file = v['file'] as String;
+    try {
+      final bytes = await File('${dir.path}/$file').readAsBytes();
+      final side = grader.meta.detector!.appLongSide;
+      final image = parity ? await _decodeParity(bytes, side) : await decodeWithUi(bytes, maxSide: side);
+      final r = await grader.gradeTray(image);
+      final want = (v['boxes'] as List).cast<Map<String, dynamic>>();
+      final (matched, worstIou, worstDp) = _matchTray(r, want);
+      return _TrayRow(file, parity,
+          got: r.count,
+          want: want.length,
+          matched: matched,
+          worstIou: worstIou,
+          worstDp: worstDp,
+          msDetect: r.msDetect,
+          msCrop: r.msCrop,
+          msGrade: r.msGrade);
+    } catch (e) {
+      return _TrayRow(file, parity, error: '$e');
+    }
+  }
+
+  Future<_TrayLiveRow> _runTrayLive(Grader grader, Directory dir, String file) async {
+    try {
+      final image =
+          await decodeWithUi(await File('${dir.path}/$file').readAsBytes(), maxSide: grader.meta.detector!.appLongSide);
+      final still = await grader.detect(image);
+      final frame = await _synthFrame(image);
+      final sw = Stopwatch()..start();
+      final live = await grader.gradeTrayFrame(frame, _liveRotation, maxGraded: trayLiveMaxGraded);
+      return _TrayLiveRow(file,
+          live: live.detect.detections.length,
+          still: still.detections.length,
+          graded: live.tray?.count ?? 0,
+          ms: sw.elapsedMilliseconds);
+    } catch (e) {
+      return _TrayLiveRow(file, error: '$e');
+    }
+  }
+
+  Future<_AutoRow> _runAuto(Grader grader, Directory dir, String file, bool wantTray) async {
+    try {
+      final image = await decodeWithUi(await File('${dir.path}/$file').readAsBytes(), maxSide: shippedMaxSide);
+      final sw = Stopwatch()..start();
+      final r = await grader.gradePhoto(image);
+      return _AutoRow(file,
+          tray: r.tray != null, wantTray: wantTray, detected: r.detected ?? 0, ms: sw.elapsedMilliseconds);
+    } catch (e) {
+      return _AutoRow(file, error: '$e');
+    }
+  }
+
   String _summary() {
     final lines = <String>[];
     for (final mode in DecodeMode.values) {
@@ -301,6 +495,26 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
       lines.add('Live path (synthetic YUV, rot $_liveRotation): '
           '${failed == 0 ? 'ALL PASS' : '$failed FAILED'} of ${_liveRows.length}, '
           'median ${ms.isEmpty ? 0 : ms[ms.length ~/ 2]} ms/frame');
+    }
+    for (final parity in [true, false]) {
+      final rows = _trayRows.where((r) => r.parity == parity).toList();
+      if (rows.isEmpty) continue;
+      final passed = rows.where((r) => r.pass).length;
+      final ms = rows.where((r) => r.error == null).map((r) => r.msTotal).toList()..sort();
+      lines.add('Tray ${rows.first.mode} (${parity ? 'parity' : 'shipped decode'}): $passed of ${rows.length} PASS, '
+          'median ${ms.isEmpty ? 0 : ms[ms.length ~/ 2]} ms/tray');
+    }
+    if (_trayLiveRows.isNotEmpty) {
+      final passed = _trayLiveRows.where((r) => r.pass).length;
+      final ms = _trayLiveRows.where((r) => r.error == null).map((r) => r.ms).toList()..sort();
+      lines.add('Tray live (synthetic YUV, rot $_liveRotation): $passed of ${_trayLiveRows.length} PASS, '
+          'median ${ms.isEmpty ? 0 : ms[ms.length ~/ 2]} ms/frame');
+    }
+    if (_autoRows.isNotEmpty) {
+      final passed = _autoRows.where((r) => r.pass).length;
+      final ms = _autoRows.where((r) => r.error == null).map((r) => r.ms).toList()..sort();
+      lines.add('Foto auto route: $passed of ${_autoRows.length} PASS, '
+          'median ${ms.isEmpty ? 0 : ms[ms.length ~/ 2]} ms/photo');
     }
     return lines.join('\n');
   }
@@ -326,9 +540,17 @@ class _SelfTestScreenState extends State<SelfTestScreen> {
           const Divider(height: 1),
           Expanded(
             child: ListView.builder(
-              itemCount: _rows.length + _liveRows.length,
-              itemBuilder: (context, i) =>
-                  i < _rows.length ? _RowTile(_rows[i]) : _LiveRowTile(_liveRows[i - _rows.length]),
+              itemCount: _rows.length + _liveRows.length + _trayRows.length + _trayLiveRows.length + _autoRows.length,
+              itemBuilder: (context, i) => i < _rows.length
+                  ? _RowTile(_rows[i])
+                  : i < _rows.length + _liveRows.length
+                      ? _LiveRowTile(_liveRows[i - _rows.length])
+                      : i < _rows.length + _liveRows.length + _trayRows.length
+                          ? _TrayRowTile(_trayRows[i - _rows.length - _liveRows.length])
+                          : i < _rows.length + _liveRows.length + _trayRows.length + _trayLiveRows.length
+                              ? _TrayLiveRowTile(_trayLiveRows[i - _rows.length - _liveRows.length - _trayRows.length])
+                              : _AutoRowTile(
+                                  _autoRows[i - _rows.length - _liveRows.length - _trayRows.length - _trayLiveRows.length]),
             ),
           ),
         ],
@@ -384,6 +606,57 @@ class _LiveRowTile extends StatelessWidget {
               'live ${r.live} P ${r.pLive?.toStringAsFixed(4)} (|ΔP| ≤ ${_LiveRow.pTol})\n'
               'ms (convert+crop+models): ${r.ms}'),
       isThreeLine: true,
+    );
+  }
+}
+
+class _TrayRowTile extends StatelessWidget {
+  final _TrayRow r;
+  const _TrayRowTile(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: CircleAvatar(
+          backgroundColor: r.pass ? Colors.green : Colors.red, radius: 14, child: Text(r.parity ? 'TA' : 'TC')),
+      title: Text('${r.file} (tray ${r.mode})'),
+      subtitle: Text(r.error ??
+          'boxes ${r.got} (want ${r.want}), matched ${r.matched}\n'
+              'worst IoU ${r.worstIou.toStringAsFixed(3)}, worst |ΔP| ${r.worstDp.toStringAsFixed(4)}\n'
+              'ms: detect ${r.msDetect}, crop ${r.msCrop}, grade ${r.msGrade} = ${r.msTotal}'),
+      isThreeLine: true,
+    );
+  }
+}
+
+class _TrayLiveRowTile extends StatelessWidget {
+  final _TrayLiveRow r;
+  const _TrayLiveRowTile(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: CircleAvatar(backgroundColor: r.pass ? Colors.green : Colors.red, radius: 14, child: const Text('TL')),
+      title: Text('${r.file} (tray live)'),
+      subtitle: Text(r.error ?? 'live ${r.live} boxes vs still ${r.still} (±1), graded ${r.graded}\nms per frame: ${r.ms}'),
+    );
+  }
+}
+
+class _AutoRowTile extends StatelessWidget {
+  final _AutoRow r;
+  const _AutoRowTile(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      leading: CircleAvatar(backgroundColor: r.pass ? Colors.green : Colors.red, radius: 14, child: const Text('F')),
+      title: Text('${r.file} (Foto auto)'),
+      subtitle: Text(r.error ??
+          'route ${r.tray ? 'tray' : 'single'} (want ${r.wantTray ? 'tray' : 'single'}), detected ${r.detected}, ms ${r.ms}'),
     );
   }
 }

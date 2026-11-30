@@ -16,6 +16,9 @@ import '../decision.dart';
 import '../live/yuv.dart';
 import '../preprocess/berry_crop.dart';
 import '../quality.dart';
+import '../tray/tray_grader.dart';
+import '../tray/yolo_decode.dart';
+import 'detector.dart';
 
 const _exportDir = 'export';
 
@@ -59,6 +62,24 @@ class _CropOut {
   _CropOut(this.fp, this.quality, this.width, this.height);
 }
 
+/// A Foto-mode photo (plans/foto_auto.md): exactly one of [single] and [tray] is set.
+class PhotoResult {
+  final GradeResult? single;
+  final TrayResult? tray;
+
+  /// The detector's count (null without a detector).
+  final int? detected;
+  const PhotoResult({this.single, this.tray, this.detected});
+}
+
+/// One live frame in Nampan (plans/tray_live_grade.md): the detector's boxes, and the graded tray
+/// when there were 1..maxGraded berries (null otherwise: boxes only).
+class TrayFrameResult {
+  final DetectResult detect;
+  final TrayResult? tray;
+  const TrayFrameResult(this.detect, this.tray);
+}
+
 /// Crop + quality: the part that runs in Isolate.run.
 _CropOut _cropAndMeasure(RgbImage image, CropParams crop) {
   final fp = fitPadImage(image, crop);
@@ -74,9 +95,16 @@ class Grader {
   final IsolateInterpreter? _gateIsolate;
   Future<void> _queue = Future.value();
 
-  Grader._(this.meta, this._interpreter, this._isolate, this._gateInterpreter, this._gateIsolate);
+  /// Tray mode's detector, opened on first use (metadata.json `detector`; null if the export has none).
+  Detector? _detector;
+  final int _threads;
+
+  Grader._(this.meta, this._interpreter, this._isolate, this._gateInterpreter, this._gateIsolate, this._threads);
 
   bool get hasGate => _gateIsolate != null;
+
+  /// True when the export has a detector block: tray mode can be offered.
+  bool get hasDetector => meta.detector != null;
 
   static Future<Grader> load({int threads = 4}) async {
     final meta = ModelMetadata.fromJson(
@@ -95,7 +123,7 @@ class Grader {
       gate = await _open(g.file, g.inputShape, g.outputShape, threads);
       gateIsolate = await IsolateInterpreter.create(address: gate.address);
     }
-    return Grader._(meta, interpreter, isolate, gate, gateIsolate);
+    return Grader._(meta, interpreter, isolate, gate, gateIsolate, threads);
   }
 
   /// Opens one .tflite from export/ and checks its tensors against metadata.json.
@@ -128,6 +156,24 @@ class Grader {
     return _enqueue(() => _cropStill(image, crop));
   }
 
+  /// Foto mode (plans/foto_auto.md): detect first; [routeToTray] (2+ berries) -> the tray result
+  /// from the same detection, otherwise the single-berry result as [grade]. Without a detector, just
+  /// [grade]. One queued job.
+  Future<PhotoResult> gradePhoto(RgbImage image) {
+    final m = meta.detector;
+    final crop = meta.crop;
+    if (m == null) return grade(image).then((g) => PhotoResult(single: g));
+    return _serial(() async {
+      _detector ??= await Detector.open(m, exportDir: _exportDir, threads: _threads);
+      final det = await _detector!.detect(image);
+      final n = det.detections.length;
+      if (routeToTray(n)) {
+        return PhotoResult(tray: await _gradeDetections(det, m, (rects) => _cropTray(image, rects, crop)), detected: n);
+      }
+      return PhotoResult(single: await _grade(() => _cropStill(image, crop)), detected: n);
+    });
+  }
+
   /// Grades one live camera frame: YUV -> upright RGB (rotated by [rotation], the sensor
   /// orientation), then the same crop and models as [grade]. The conversion and the crop share one
   /// Isolate.run, so the RGB never comes back to the main isolate. Same queue as [grade].
@@ -142,8 +188,99 @@ class Grader {
   static Future<_CropOut> _cropFrame(LiveFrame frame, int rotation, CropParams crop) =>
       Isolate.run(() => _cropAndMeasure(yuvToRgb(frame, rotation: rotation), crop));
 
-  Future<GradeResult> _enqueue(Future<_CropOut> Function() cropStep) {
-    final next = _queue.then((_) => _grade(cropStep));
+  /// Finds the berries in one upright photo (tray mode). The detector is opened on the first call.
+  /// Same queue as [grade]: only one interpreter call runs at a time.
+  Future<DetectResult> detect(RgbImage photo) {
+    final m = meta.detector;
+    if (m == null) throw StateError('This export has no detector (metadata.json: no detector block)');
+    return _serial(() async {
+      _detector ??= await Detector.open(m, exportDir: _exportDir, threads: _threads);
+      return _detector!.detect(photo);
+    });
+  }
+
+  /// Tray mode: find the berries, crop each one (square, crop_margin), grade each crop as is (no
+  /// berry crop, no gate). One queued job: detection, crops and grading never interleave with
+  /// grade() / gradeFrame(). Never call [detect] or [grade] from inside it: the queue would wait
+  /// for itself.
+  Future<TrayResult> gradeTray(RgbImage photo) {
+    final m = meta.detector;
+    if (m == null) throw StateError('This export has no detector (metadata.json: no detector block)');
+    final crop = meta.crop;
+    return _serial(() async {
+      _detector ??= await Detector.open(m, exportDir: _exportDir, threads: _threads);
+      final det = await _detector!.detect(photo);
+      return _gradeDetections(det, m, (rects) => _cropTray(photo, rects, crop));
+    });
+  }
+
+  /// Nampan's live preview (plans/tray_live_grade.md): detect the berries in one camera frame and,
+  /// when there are 1..[maxGraded] of them, grade each one as [gradeTray] does. More than that:
+  /// boxes only. One queued job.
+  Future<TrayFrameResult> gradeTrayFrame(LiveFrame frame, int rotation, {required int maxGraded}) {
+    final m = meta.detector;
+    if (m == null) throw StateError('This export has no detector (metadata.json: no detector block)');
+    final crop = meta.crop;
+    return _serial(() async {
+      _detector ??= await Detector.open(m, exportDir: _exportDir, threads: _threads);
+      final det = await _detector!.detectFrame(frame, rotation);
+      final n = det.detections.length;
+      if (n == 0 || n > maxGraded) return TrayFrameResult(det, null);
+      return TrayFrameResult(det, await _gradeDetections(det, m, (rects) => _cropTrayFrame(frame, rotation, rects, crop)));
+    });
+  }
+
+  /// After detection, inside a queued job: the crops, the grader per crop (no gate), the decision
+  /// per berry and the reading order. [cropStep] makes the crops in an isolate.
+  Future<TrayResult> _gradeDetections(
+      DetectResult det, DetectorMetadata m, Future<TrayCrops> Function(List<List<int>> rects) cropStep) async {
+    final threshold = meta.threshold, cfg = config;
+    final w = det.photoWidth, h = det.photoHeight;
+    final rects = [for (final d in det.detections) trayCropRect(d, w, h, m.cropMargin)];
+    final sw = Stopwatch()..start();
+    final prep = await cropStep(rects);
+    final msCrop = sw.elapsedMilliseconds;
+    sw.reset();
+    final berries = <TrayBerry>[];
+    for (var i = 0; i < rects.length; i++) {
+      final fp = prep.crops[i];
+      final p = await _run1(_isolate, fp.input);
+      berries.add(TrayBerry(det.detections[i], rects[i], p, decideTrayBox(p, threshold, cfg), fp.pixels));
+    }
+    return TrayResult(
+      photoWidth: w,
+      photoHeight: h,
+      berries: orderBerries(berries),
+      tooDark: prep.meanLuma < cfg.minLuma,
+      meanLuma: prep.meanLuma,
+      msDetect: det.msLetterbox + det.msInfer + det.msDecode,
+      msCrop: msCrop,
+      msGrade: sw.elapsedMilliseconds,
+    );
+  }
+
+  // Static, so the closures sent to Isolate.run capture only plain data.
+  static Future<TrayCrops> _cropTray(RgbImage photo, List<List<int>> rects, CropParams crop) =>
+      Isolate.run(() => trayCrops(photo, rects, crop));
+  static Future<TrayCrops> _cropTrayFrame(LiveFrame frame, int rotation, List<List<int>> rects, CropParams crop) =>
+      Isolate.run(() => trayCropsFromFrame(frame, rotation, rects, crop));
+
+  /// Tray mode's framing aid: the berries in one live camera frame (detection only, no grading).
+  /// Same queue as the rest.
+  Future<DetectResult> detectFrame(LiveFrame frame, int rotation) {
+    final m = meta.detector;
+    if (m == null) throw StateError('This export has no detector (metadata.json: no detector block)');
+    return _serial(() async {
+      _detector ??= await Detector.open(m, exportDir: _exportDir, threads: _threads);
+      return _detector!.detectFrame(frame, rotation);
+    });
+  }
+
+  Future<GradeResult> _enqueue(Future<_CropOut> Function() cropStep) => _serial(() => _grade(cropStep));
+
+  /// Runs [job] after every earlier job has finished, even one that failed.
+  Future<T> _serial<T>(Future<T> Function() job) {
+    final next = _queue.then((_) => job());
     _queue = next.then((_) {}, onError: (_) {});
     return next;
   }
@@ -185,5 +322,6 @@ class Grader {
     _interpreter.close();
     await _gateIsolate?.close();
     _gateInterpreter?.close();
+    await _detector?.close();
   }
 }

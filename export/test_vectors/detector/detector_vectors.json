@@ -1,0 +1,1849 @@
+{
+ "input_layout": "NCHW",
+ "note": "Photo -> upright (EXIF) -> shrunk to at most app_long_side px (PIL LANCZOS) = app_width x app_height. raw_bin is the .tflite output for input_png / 255 (in input_layout order). Decode raw_bin with app_width/app_height to get boxes (exact: pure logic). Each box: crop_rect (ints, in the app-size photo), fitPadImage(crop=false), grader -> p_damaged.",
+ "pass_criteria": {
+  "decode": "same boxes in the same order; box within 1e-4, score within 1e-5",
+  "letterbox": "same new_w/new_h/left/top; pixels within a few levels on average (resampler differs); pad = 114",
+  "boxes_from_photo": "same count; each box IoU >= 0.9 with its match (Dart decode and shrink differ slightly)",
+  "p_tolerance": 0.02
+ },
+ "vectors": [
+  {
+   "file": "FreshStrawberry_35.jpg",
+   "description": "fresh single",
+   "app_width": 923,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 369,
+    "new_h": 640,
+    "left": 135,
+    "top": 0
+   },
+   "input_png": "detector/FreshStrawberry_35_input.png",
+   "raw_bin": "detector/FreshStrawberry_35_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.066195,
+      0.378899,
+      0.957856,
+      0.972629
+     ],
+     "score": 0.85394,
+     "crop_rect": [
+      0,
+      464,
+      923,
+      1600
+     ],
+     "p_damaged": 0.00105
+    }
+   ]
+  },
+  {
+   "file": "FreshStrawberry_17.jpg",
+   "description": "fresh single",
+   "app_width": 1075,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 430,
+    "new_h": 640,
+    "left": 105,
+    "top": 0
+   },
+   "input_png": "detector/FreshStrawberry_17_input.png",
+   "raw_bin": "detector/FreshStrawberry_17_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.044522,
+      0.088662,
+      0.922532,
+      0.681737
+     ],
+     "score": 0.454126,
+     "crop_rect": [
+      0,
+      0,
+      1075,
+      1233
+     ],
+     "p_damaged": 0.0
+    }
+   ]
+  },
+  {
+   "file": "FreshStrawberry_104.jpg",
+   "description": "fresh pile",
+   "app_width": 1600,
+   "app_height": 1379,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 552,
+    "left": 0,
+    "top": 44
+   },
+   "input_png": "detector/FreshStrawberry_104_input.png",
+   "raw_bin": "detector/FreshStrawberry_104_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.175662,
+      0.578689,
+      0.447726,
+      0.845489
+     ],
+     "score": 0.855987,
+     "crop_rect": [
+      216,
+      699,
+      782,
+      1265
+     ],
+     "p_damaged": 0.00238
+    },
+    {
+     "box": [
+      0.450754,
+      0.641348,
+      0.648456,
+      0.92585
+     ],
+     "score": 0.847341,
+     "crop_rect": [
+      624,
+      826,
+      1134,
+      1336
+     ],
+     "p_damaged": 9e-05
+    },
+    {
+     "box": [
+      0.098867,
+      0.198933,
+      0.450088,
+      0.490763
+     ],
+     "score": 0.830447,
+     "crop_rect": [
+      74,
+      110,
+      804,
+      841
+     ],
+     "p_damaged": 0.04252
+    },
+    {
+     "box": [
+      0.433132,
+      0.111567,
+      0.668786,
+      0.371502
+     ],
+     "score": 0.828136,
+     "crop_rect": [
+      636,
+      88,
+      1127,
+      578
+     ],
+     "p_damaged": 0.00064
+    },
+    {
+     "box": [
+      0.681255,
+      0.180233,
+      0.991219,
+      0.627898
+     ],
+     "score": 0.816232,
+     "crop_rect": [
+      937,
+      156,
+      1600,
+      958
+     ],
+     "p_damaged": 9e-05
+    },
+    {
+     "box": [
+      0.64176,
+      0.570574,
+      0.869776,
+      0.880444
+     ],
+     "score": 0.784294,
+     "crop_rect": [
+      931,
+      723,
+      1487,
+      1278
+     ],
+     "p_damaged": 7e-05
+    },
+    {
+     "box": [
+      0.434114,
+      0.393756,
+      0.705393,
+      0.627029
+     ],
+     "score": 0.729127,
+     "crop_rect": [
+      629,
+      422,
+      1194,
+      986
+     ],
+     "p_damaged": 0.00412
+    }
+   ]
+  },
+  {
+   "file": "FreshStrawberry_95.jpg",
+   "description": "fresh pile",
+   "app_width": 1464,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 586,
+    "new_h": 640,
+    "left": 27,
+    "top": 0
+   },
+   "input_png": "detector/FreshStrawberry_95_input.png",
+   "raw_bin": "detector/FreshStrawberry_95_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.50815,
+      0.49875,
+      0.810017,
+      0.839227
+     ],
+     "score": 0.849708,
+     "crop_rect": [
+      611,
+      716,
+      1319,
+      1424
+     ],
+     "p_damaged": 0.00381
+    },
+    {
+     "box": [
+      0.0575,
+      0.254482,
+      0.514872,
+      0.585497
+     ],
+     "score": 0.833667,
+     "crop_rect": [
+      0,
+      237,
+      854,
+      1107
+     ],
+     "p_damaged": 0.00711
+    },
+    {
+     "box": [
+      0.136384,
+      0.620394,
+      0.492789,
+      0.937282
+     ],
+     "score": 0.833357,
+     "crop_rect": [
+      121,
+      907,
+      800,
+      1585
+     ],
+     "p_damaged": 0.01188
+    },
+    {
+     "box": [
+      0.415839,
+      0.044503,
+      0.940449,
+      0.484025
+     ],
+     "score": 0.826924,
+     "crop_rect": [
+      494,
+      0,
+      1464,
+      922
+     ],
+     "p_damaged": 0.00047
+    }
+   ]
+  },
+  {
+   "file": "FreshStrawberry_176.jpg",
+   "description": "fresh crate",
+   "app_width": 1200,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 480,
+    "new_h": 640,
+    "left": 80,
+    "top": 0
+   },
+   "input_png": "detector/FreshStrawberry_176_input.png",
+   "raw_bin": "detector/FreshStrawberry_176_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.361917,
+      0.498727,
+      0.627112,
+      0.764512
+     ],
+     "score": 0.818706,
+     "crop_rect": [
+      317,
+      734,
+      870,
+      1287
+     ],
+     "p_damaged": 0.65142
+    },
+    {
+     "box": [
+      0.769228,
+      0.739315,
+      0.995504,
+      0.92424
+     ],
+     "score": 0.796677,
+     "crop_rect": [
+      867,
+      1139,
+      1200,
+      1523
+     ],
+     "p_damaged": 0.66063
+    },
+    {
+     "box": [
+      0.396569,
+      0.167625,
+      0.658523,
+      0.386599
+     ],
+     "score": 0.790206,
+     "crop_rect": [
+      405,
+      216,
+      861,
+      671
+     ],
+     "p_damaged": 0.14093
+    },
+    {
+     "box": [
+      0.191974,
+      0.794767,
+      0.399405,
+      0.938051
+     ],
+     "score": 0.775451,
+     "crop_rect": [
+      193,
+      1224,
+      517,
+      1548
+     ],
+     "p_damaged": 0.01219
+    },
+    {
+     "box": [
+      0.438739,
+      0.808105,
+      0.686703,
+      0.981194
+     ],
+     "score": 0.771701,
+     "crop_rect": [
+      482,
+      1238,
+      869,
+      1600
+     ],
+     "p_damaged": 0.88085
+    },
+    {
+     "box": [
+      0.592135,
+      0.689632,
+      0.778592,
+      0.813496
+     ],
+     "score": 0.712978,
+     "crop_rect": [
+      677,
+      1057,
+      968,
+      1348
+     ],
+     "p_damaged": 0.46597
+    },
+    {
+     "box": [
+      0.004391,
+      0.558059,
+      0.189103,
+      0.7911
+     ],
+     "score": 0.70646,
+     "crop_rect": [
+      0,
+      837,
+      358,
+      1322
+     ],
+     "p_damaged": 0.10308
+    },
+    {
+     "box": [
+      0.102501,
+      0.0,
+      0.355236,
+      0.136622
+     ],
+     "score": 0.693912,
+     "crop_rect": [
+      78,
+      0,
+      472,
+      306
+     ],
+     "p_damaged": 0.2467
+    },
+    {
+     "box": [
+      0.849663,
+      0.164099,
+      0.99443,
+      0.394504
+     ],
+     "score": 0.68608,
+     "crop_rect": [
+      867,
+      207,
+      1200,
+      687
+     ],
+     "p_damaged": 0.00123
+    },
+    {
+     "box": [
+      0.122057,
+      0.459442,
+      0.295625,
+      0.596626
+     ],
+     "score": 0.683218,
+     "crop_rect": [
+      108,
+      702,
+      393,
+      988
+     ],
+     "p_damaged": 0.03604
+    },
+    {
+     "box": [
+      0.656124,
+      0.263253,
+      0.887606,
+      0.464393
+     ],
+     "score": 0.644758,
+     "crop_rect": [
+      717,
+      373,
+      1135,
+      791
+     ],
+     "p_damaged": 0.00093
+    },
+    {
+     "box": [
+      0.680394,
+      0.000553,
+      0.959963,
+      0.109698
+     ],
+     "score": 0.619933,
+     "crop_rect": [
+      766,
+      0,
+      1200,
+      306
+     ],
+     "p_damaged": 0.91419
+    },
+    {
+     "box": [
+      0.250645,
+      0.361525,
+      0.514402,
+      0.483721
+     ],
+     "score": 0.605964,
+     "crop_rect": [
+      253,
+      470,
+      665,
+      882
+     ],
+     "p_damaged": 0.03189
+    },
+    {
+     "box": [
+      0.000401,
+      0.302594,
+      0.128799,
+      0.553067
+     ],
+     "score": 0.597795,
+     "crop_rect": [
+      0,
+      424,
+      338,
+      945
+     ],
+     "p_damaged": 0.00069
+    },
+    {
+     "box": [
+      0.487954,
+      0.0,
+      0.694658,
+      0.121494
+     ],
+     "score": 0.574398,
+     "crop_rect": [
+      548,
+      0,
+      871,
+      258
+     ],
+     "p_damaged": 0.61163
+    },
+    {
+     "box": [
+      0.0,
+      0.061585,
+      0.091983,
+      0.293749
+     ],
+     "score": 0.540616,
+     "crop_rect": [
+      0,
+      43,
+      297,
+      526
+     ],
+     "p_damaged": 0.15631
+    },
+    {
+     "box": [
+      0.841223,
+      0.940825,
+      0.997896,
+      0.999921
+     ],
+     "score": 0.521833,
+     "crop_rect": [
+      981,
+      1430,
+      1200,
+      1600
+     ],
+     "p_damaged": 0.61448
+    },
+    {
+     "box": [
+      0.116278,
+      0.142824,
+      0.343436,
+      0.29922
+     ],
+     "score": 0.510812,
+     "crop_rect": [
+      99,
+      176,
+      453,
+      531
+     ],
+     "p_damaged": 0.93926
+    }
+   ]
+  },
+  {
+   "file": "RottenStrawberry_193.jpg",
+   "description": "rotten dark mouldy",
+   "app_width": 1200,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 480,
+    "new_h": 640,
+    "left": 80,
+    "top": 0
+   },
+   "input_png": "detector/RottenStrawberry_193_input.png",
+   "raw_bin": "detector/RottenStrawberry_193_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.30025,
+      0.262027,
+      0.656306,
+      0.69212
+     ],
+     "score": 0.82945,
+     "crop_rect": [
+      127,
+      316,
+      1021,
+      1211
+     ],
+     "p_damaged": 0.99866
+    }
+   ]
+  },
+  {
+   "file": "RottenStrawberry_165.jpg",
+   "description": "rotten mashed",
+   "app_width": 1600,
+   "app_height": 1576,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 630,
+    "left": 0,
+    "top": 5
+   },
+   "input_png": "detector/RottenStrawberry_165_input.png",
+   "raw_bin": "detector/RottenStrawberry_165_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.319792,
+      0.327309,
+      0.712076,
+      0.743657
+     ],
+     "score": 0.825044,
+     "crop_rect": [
+      399,
+      417,
+      1252,
+      1270
+     ],
+     "p_damaged": 1.0
+    }
+   ]
+  },
+  {
+   "file": "RottenStrawberry_145.jpg",
+   "description": "rotten pile",
+   "app_width": 1600,
+   "app_height": 1200,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 480,
+    "left": 0,
+    "top": 80
+   },
+   "input_png": "detector/RottenStrawberry_145_input.png",
+   "raw_bin": "detector/RottenStrawberry_145_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.803701,
+      0.506726,
+      0.917312,
+      0.674882
+     ],
+     "score": 0.816966,
+     "crop_rect": [
+      1246,
+      578,
+      1508,
+      840
+     ],
+     "p_damaged": 0.99872
+    },
+    {
+     "box": [
+      0.379398,
+      0.222406,
+      0.483353,
+      0.364951
+     ],
+     "score": 0.80806,
+     "crop_rect": [
+      579,
+      241,
+      801,
+      464
+     ],
+     "p_damaged": 0.8606
+    },
+    {
+     "box": [
+      0.780992,
+      0.713846,
+      0.895628,
+      0.888475
+     ],
+     "score": 0.804844,
+     "crop_rect": [
+      1205,
+      825,
+      1478,
+      1098
+     ],
+     "p_damaged": 0.99994
+    },
+    {
+     "box": [
+      0.40492,
+      0.739405,
+      0.52221,
+      0.881294
+     ],
+     "score": 0.798567,
+     "crop_rect": [
+      620,
+      850,
+      864,
+      1094
+     ],
+     "p_damaged": 1.0
+    },
+    {
+     "box": [
+      0.254128,
+      0.721329,
+      0.371697,
+      0.860149
+     ],
+     "score": 0.797741,
+     "crop_rect": [
+      378,
+      827,
+      623,
+      1071
+     ],
+     "p_damaged": 0.99998
+    },
+    {
+     "box": [
+      0.473179,
+      0.039757,
+      0.600446,
+      0.214549
+     ],
+     "score": 0.797543,
+     "crop_rect": [
+      723,
+      16,
+      995,
+      289
+     ],
+     "p_damaged": 0.99996
+    },
+    {
+     "box": [
+      0.774044,
+      0.27952,
+      0.86759,
+      0.425083
+     ],
+     "score": 0.789019,
+     "crop_rect": [
+      1200,
+      309,
+      1427,
+      536
+     ],
+     "p_damaged": 0.99984
+    },
+    {
+     "box": [
+      0.235024,
+      0.12952,
+      0.355352,
+      0.313476
+     ],
+     "score": 0.771162,
+     "crop_rect": [
+      329,
+      122,
+      616,
+      409
+     ],
+     "p_damaged": 0.99914
+    },
+    {
+     "box": [
+      0.535242,
+      0.830223,
+      0.642287,
+      0.982945
+     ],
+     "score": 0.767353,
+     "crop_rect": [
+      823,
+      969,
+      1061,
+      1200
+     ],
+     "p_damaged": 0.99992
+    },
+    {
+     "box": [
+      0.312226,
+      0.366209,
+      0.437352,
+      0.527409
+     ],
+     "score": 0.765822,
+     "crop_rect": [
+      470,
+      406,
+      730,
+      666
+     ],
+     "p_damaged": 0.99776
+    },
+    {
+     "box": [
+      0.496753,
+      0.227445,
+      0.588199,
+      0.357922
+     ],
+     "score": 0.764041,
+     "crop_rect": [
+      766,
+      249,
+      970,
+      453
+     ],
+     "p_damaged": 0.99816
+    },
+    {
+     "box": [
+      0.347238,
+      0.045535,
+      0.439945,
+      0.19948
+     ],
+     "score": 0.752978,
+     "crop_rect": [
+      510,
+      27,
+      750,
+      267
+     ],
+     "p_damaged": 0.99815
+    },
+    {
+     "box": [
+      0.650332,
+      0.109919,
+      0.802894,
+      0.255335
+     ],
+     "score": 0.746437,
+     "crop_rect": [
+      1004,
+      60,
+      1321,
+      378
+     ],
+     "p_damaged": 1.0
+    },
+    {
+     "box": [
+      0.495941,
+      0.616928,
+      0.610517,
+      0.767929
+     ],
+     "score": 0.742321,
+     "crop_rect": [
+      766,
+      712,
+      1004,
+      950
+     ],
+     "p_damaged": 0.99999
+    },
+    {
+     "box": [
+      0.456698,
+      0.379363,
+      0.549336,
+      0.594346
+     ],
+     "score": 0.738799,
+     "crop_rect": [
+      637,
+      417,
+      973,
+      752
+     ],
+     "p_damaged": 0.99983
+    },
+    {
+     "box": [
+      0.075572,
+      0.649667,
+      0.179535,
+      0.789991
+     ],
+     "score": 0.738308,
+     "crop_rect": [
+      95,
+      754,
+      314,
+      973
+     ],
+     "p_damaged": 0.99968
+    },
+    {
+     "box": [
+      0.685015,
+      0.434924,
+      0.76827,
+      0.594812
+     ],
+     "score": 0.728252,
+     "crop_rect": [
+      1038,
+      493,
+      1287,
+      743
+     ],
+     "p_damaged": 0.99998
+    },
+    {
+     "box": [
+      0.571802,
+      0.519705,
+      0.657742,
+      0.627856
+     ],
+     "score": 0.728028,
+     "crop_rect": [
+      894,
+      599,
+      1073,
+      778
+     ],
+     "p_damaged": 0.99893
+    },
+    {
+     "box": [
+      0.288585,
+      0.559759,
+      0.398676,
+      0.702781
+     ],
+     "score": 0.726736,
+     "crop_rect": [
+      435,
+      643,
+      664,
+      872
+     ],
+     "p_damaged": 0.99999
+    },
+    {
+     "box": [
+      0.138238,
+      0.192356,
+      0.226473,
+      0.309913
+     ],
+     "score": 0.713466,
+     "crop_rect": [
+      200,
+      210,
+      384,
+      393
+     ],
+     "p_damaged": 0.99952
+    },
+    {
+     "box": [
+      0.652924,
+      0.622497,
+      0.761529,
+      0.750774
+     ],
+     "score": 0.686601,
+     "crop_rect": [
+      1019,
+      711,
+      1245,
+      937
+     ],
+     "p_damaged": 0.99969
+    },
+    {
+     "box": [
+      0.092548,
+      0.521454,
+      0.200807,
+      0.639172
+     ],
+     "score": 0.684577,
+     "crop_rect": [
+      122,
+      584,
+      347,
+      809
+     ],
+     "p_damaged": 0.99998
+    },
+    {
+     "box": [
+      0.220105,
+      0.312758,
+      0.299427,
+      0.422591
+     ],
+     "score": 0.678999,
+     "crop_rect": [
+      330,
+      356,
+      501,
+      527
+     ],
+     "p_damaged": 0.99859
+    },
+    {
+     "box": [
+      0.63316,
+      0.783974,
+      0.764391,
+      0.919228
+     ],
+     "score": 0.678498,
+     "crop_rect": [
+      982,
+      885,
+      1255,
+      1158
+     ],
+     "p_damaged": 0.99999
+    },
+    {
+     "box": [
+      0.08202,
+      0.317874,
+      0.216634,
+      0.442741
+     ],
+     "score": 0.671465,
+     "crop_rect": [
+      99,
+      316,
+      379,
+      596
+     ],
+     "p_damaged": 0.99995
+    },
+    {
+     "box": [
+      0.047911,
+      0.419188,
+      0.136695,
+      0.531666
+     ],
+     "score": 0.657006,
+     "crop_rect": [
+      55,
+      478,
+      240,
+      663
+     ],
+     "p_damaged": 0.99998
+    },
+    {
+     "box": [
+      0.207811,
+      0.456227,
+      0.282022,
+      0.558672
+     ],
+     "score": 0.656359,
+     "crop_rect": [
+      312,
+      529,
+      472,
+      689
+     ],
+     "p_damaged": 0.99846
+    },
+    {
+     "box": [
+      0.641195,
+      0.270382,
+      0.740602,
+      0.376939
+     ],
+     "score": 0.606408,
+     "crop_rect": [
+      1002,
+      285,
+      1209,
+      492
+     ],
+     "p_damaged": 0.96354
+    },
+    {
+     "box": [
+      0.183802,
+      0.618926,
+      0.283542,
+      0.744435
+     ],
+     "score": 0.606117,
+     "crop_rect": [
+      270,
+      714,
+      478,
+      922
+     ],
+     "p_damaged": 0.99723
+    },
+    {
+     "box": [
+      0.566824,
+      0.342776,
+      0.661442,
+      0.47469
+     ],
+     "score": 0.580162,
+     "crop_rect": [
+      880,
+      388,
+      1086,
+      593
+     ],
+     "p_damaged": 0.99843
+    },
+    {
+     "box": [
+      0.756085,
+      0.920075,
+      0.890143,
+      0.997431
+     ],
+     "score": 0.561188,
+     "crop_rect": [
+      1178,
+      1011,
+      1456,
+      1200
+     ],
+     "p_damaged": 0.99994
+    }
+   ]
+  },
+  {
+   "file": "RottenStrawberry_122.jpg",
+   "description": "rotten pile",
+   "app_width": 1528,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 611,
+    "new_h": 640,
+    "left": 14,
+    "top": 0
+   },
+   "input_png": "detector/RottenStrawberry_122_input.png",
+   "raw_bin": "detector/RottenStrawberry_122_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.396477,
+      0.142225,
+      0.572603,
+      0.283047
+     ],
+     "score": 0.815519,
+     "crop_rect": [
+      565,
+      165,
+      915,
+      515
+     ],
+     "p_damaged": 0.99959
+    },
+    {
+     "box": [
+      0.472441,
+      0.300588,
+      0.632101,
+      0.421386
+     ],
+     "score": 0.814193,
+     "crop_rect": [
+      685,
+      419,
+      1002,
+      736
+     ],
+     "p_damaged": 0.99981
+    },
+    {
+     "box": [
+      0.621266,
+      0.41158,
+      0.768971,
+      0.588343
+     ],
+     "score": 0.797881,
+     "crop_rect": [
+      878,
+      616,
+      1246,
+      984
+     ],
+     "p_damaged": 0.99995
+    },
+    {
+     "box": [
+      0.786582,
+      0.314649,
+      0.917528,
+      0.458446
+     ],
+     "score": 0.795529,
+     "crop_rect": [
+      1152,
+      469,
+      1451,
+      768
+     ],
+     "p_damaged": 1.0
+    },
+    {
+     "box": [
+      0.779938,
+      0.505575,
+      0.923583,
+      0.65641
+     ],
+     "score": 0.788049,
+     "crop_rect": [
+      1145,
+      773,
+      1458,
+      1086
+     ],
+     "p_damaged": 0.99997
+    },
+    {
+     "box": [
+      0.410871,
+      0.441184,
+      0.550231,
+      0.603513
+     ],
+     "score": 0.779434,
+     "crop_rect": [
+      565,
+      667,
+      903,
+      1005
+     ],
+     "p_damaged": 0.99433
+    },
+    {
+     "box": [
+      0.016327,
+      0.220722,
+      0.261147,
+      0.411972
+     ],
+     "score": 0.778643,
+     "crop_rect": [
+      0,
+      263,
+      455,
+      749
+     ],
+     "p_damaged": 0.99984
+    },
+    {
+     "box": [
+      0.673425,
+      0.599548,
+      0.79931,
+      0.723025
+     ],
+     "score": 0.775009,
+     "crop_rect": [
+      997,
+      930,
+      1254,
+      1186
+     ],
+     "p_damaged": 0.8294
+    },
+    {
+     "box": [
+      0.272614,
+      0.379313,
+      0.417338,
+      0.523715
+     ],
+     "score": 0.765702,
+     "crop_rect": [
+      377,
+      572,
+      677,
+      873
+     ],
+     "p_damaged": 0.2096
+    },
+    {
+     "box": [
+      0.263789,
+      0.235162,
+      0.402039,
+      0.365246
+     ],
+     "score": 0.75993,
+     "crop_rect": [
+      371,
+      343,
+      646,
+      618
+     ],
+     "p_damaged": 0.97877
+    },
+    {
+     "box": [
+      0.517215,
+      0.564941,
+      0.622741,
+      0.733023
+     ],
+     "score": 0.757866,
+     "crop_rect": [
+      696,
+      864,
+      1046,
+      1213
+     ],
+     "p_damaged": 0.99582
+    },
+    {
+     "box": [
+      0.717618,
+      0.734195,
+      0.861577,
+      0.881156
+     ],
+     "score": 0.746554,
+     "crop_rect": [
+      1054,
+      1139,
+      1359,
+      1445
+     ],
+     "p_damaged": 0.9998
+    },
+    {
+     "box": [
+      0.228644,
+      0.701842,
+      0.374348,
+      0.831737
+     ],
+     "score": 0.738964,
+     "crop_rect": [
+      316,
+      1082,
+      605,
+      1372
+     ],
+     "p_damaged": 0.99864
+    },
+    {
+     "box": [
+      0.163138,
+      0.543281,
+      0.363859,
+      0.716128
+     ],
+     "score": 0.730502,
+     "crop_rect": [
+      203,
+      808,
+      602,
+      1207
+     ],
+     "p_damaged": 0.99377
+    },
+    {
+     "box": [
+      0.063529,
+      0.447817,
+      0.25533,
+      0.576972
+     ],
+     "score": 0.727139,
+     "crop_rect": [
+      53,
+      629,
+      434,
+      1010
+     ],
+     "p_damaged": 0.99986
+    },
+    {
+     "box": [
+      0.366357,
+      0.609838,
+      0.472036,
+      0.707483
+     ],
+     "score": 0.719169,
+     "crop_rect": [
+      536,
+      949,
+      745,
+      1159
+     ],
+     "p_damaged": 0.28625
+    },
+    {
+     "box": [
+      0.46899,
+      0.807884,
+      0.607003,
+      0.928471
+     ],
+     "score": 0.708895,
+     "crop_rect": [
+      685,
+      1252,
+      959,
+      1526
+     ],
+     "p_damaged": 1.0
+    },
+    {
+     "box": [
+      0.38008,
+      0.712128,
+      0.499063,
+      0.883663
+     ],
+     "score": 0.683639,
+     "crop_rect": [
+      493,
+      1098,
+      850,
+      1455
+     ],
+     "p_damaged": 0.99833
+    },
+    {
+     "box": [
+      0.655895,
+      0.174207,
+      0.813274,
+      0.358874
+     ],
+     "score": 0.652386,
+     "crop_rect": [
+      930,
+      234,
+      1314,
+      619
+     ],
+     "p_damaged": 1.0
+    },
+    {
+     "box": [
+      0.580437,
+      0.709763,
+      0.706943,
+      0.837443
+     ],
+     "score": 0.577736,
+     "crop_rect": [
+      851,
+      1105,
+      1116,
+      1371
+     ],
+     "p_damaged": 0.99993
+    }
+   ]
+  },
+  {
+   "file": "RottenStrawberry_21.jpg",
+   "description": "rotten single",
+   "app_width": 1380,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 552,
+    "new_h": 640,
+    "left": 44,
+    "top": 0
+   },
+   "input_png": "detector/RottenStrawberry_21_input.png",
+   "raw_bin": "detector/RottenStrawberry_21_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.116472,
+      0.343779,
+      0.837196,
+      0.758793
+     ],
+     "score": 0.806222,
+     "crop_rect": [
+      12,
+      236,
+      1305,
+      1529
+     ],
+     "p_damaged": 1.0
+    }
+   ]
+  },
+  {
+   "file": "neg_mendeley_RottenApple_(2).jpg",
+   "description": "not a strawberry: RottenApple",
+   "app_width": 1598,
+   "app_height": 1600,
+   "letterbox": {
+    "new_w": 639,
+    "new_h": 640,
+    "left": 0,
+    "top": 0
+   },
+   "input_png": "detector/neg_mendeley_RottenApple_(2)_input.png",
+   "raw_bin": "detector/neg_mendeley_RottenApple_(2)_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": []
+  },
+  {
+   "file": "neg_mendeley_RottenPomegranate_(94).jpg",
+   "description": "not a strawberry: RottenPomegranate",
+   "app_width": 1600,
+   "app_height": 1108,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 443,
+    "left": 0,
+    "top": 98
+   },
+   "input_png": "detector/neg_mendeley_RottenPomegranate_(94)_input.png",
+   "raw_bin": "detector/neg_mendeley_RottenPomegranate_(94)_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": []
+  },
+  {
+   "file": "neg_openimages_b6b94c404f5492ab.jpg",
+   "description": "not a strawberry: Laptop",
+   "app_width": 768,
+   "app_height": 1024,
+   "letterbox": {
+    "new_w": 480,
+    "new_h": 640,
+    "left": 80,
+    "top": 0
+   },
+   "input_png": "detector/neg_openimages_b6b94c404f5492ab_input.png",
+   "raw_bin": "detector/neg_openimages_b6b94c404f5492ab_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": []
+  },
+  {
+   "file": "neg_openimages_6ab02586d473f610.jpg",
+   "description": "not a strawberry: Tomato",
+   "app_width": 1024,
+   "app_height": 768,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 480,
+    "left": 0,
+    "top": 80
+   },
+   "input_png": "detector/neg_openimages_6ab02586d473f610_input.png",
+   "raw_bin": "detector/neg_openimages_6ab02586d473f610_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.390458,
+      0.437092,
+      0.931576,
+      0.968286
+     ],
+     "score": 0.591332,
+     "crop_rect": [
+      317,
+      179,
+      1024,
+      768
+     ],
+     "p_damaged": 0.00156
+    },
+    {
+     "box": [
+      0.509836,
+      0.361141,
+      0.935928,
+      0.965735
+     ],
+     "score": 0.576662,
+     "crop_rect": [
+      438,
+      208,
+      1024,
+      768
+     ],
+     "p_damaged": 0.00085
+    }
+   ]
+  },
+  {
+   "file": "detector/FreshStrawberry_114.jpg",
+   "description": "reserved test pile (fresh_114.jpg, good)",
+   "app_width": 1600,
+   "app_height": 1589,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 636,
+    "left": 0,
+    "top": 2
+   },
+   "input_png": "detector/FreshStrawberry_114_input.png",
+   "raw_bin": "detector/FreshStrawberry_114_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.120147,
+      0.578625,
+      0.538853,
+      0.979445
+     ],
+     "score": 0.836566,
+     "crop_rect": [
+      92,
+      802,
+      963,
+      1589
+     ],
+     "p_damaged": 0.01461
+    },
+    {
+     "box": [
+      0.00947,
+      0.089424,
+      0.402403,
+      0.590404
+     ],
+     "score": 0.713105,
+     "crop_rect": [
+      0,
+      23,
+      847,
+      1058
+     ],
+     "p_damaged": 0.00215
+    },
+    {
+     "box": [
+      0.538655,
+      0.543559,
+      0.994722,
+      0.892574
+     ],
+     "score": 0.656213,
+     "crop_rect": [
+      752,
+      667,
+      1600,
+      1589
+     ],
+     "p_damaged": 0.00015
+    },
+    {
+     "box": [
+      0.51202,
+      0.291568,
+      0.996586,
+      0.90388
+     ],
+     "score": 0.642618,
+     "crop_rect": [
+      574,
+      317,
+      1600,
+      1582
+     ],
+     "p_damaged": 2e-05
+    },
+    {
+     "box": [
+      0.526312,
+      0.190745,
+      0.991283,
+      0.758763
+     ],
+     "score": 0.478913,
+     "crop_rect": [
+      627,
+      168,
+      1600,
+      1341
+     ],
+     "p_damaged": 0.00014
+    }
+   ]
+  },
+  {
+   "file": "detector/RottenStrawberry_2.jpg",
+   "description": "reserved test pile (rotten_002.jpg, damaged)",
+   "app_width": 1600,
+   "app_height": 1165,
+   "letterbox": {
+    "new_w": 640,
+    "new_h": 466,
+    "left": 0,
+    "top": 87
+   },
+   "input_png": "detector/RottenStrawberry_2_input.png",
+   "raw_bin": "detector/RottenStrawberry_2_raw.bin",
+   "raw_shape": [
+    1,
+    5,
+    8400
+   ],
+   "boxes": [
+    {
+     "box": [
+      0.235186,
+      0.322284,
+      0.450353,
+      0.650529
+     ],
+     "score": 0.860331,
+     "crop_rect": [
+      300,
+      318,
+      797,
+      815
+     ],
+     "p_damaged": 0.99998
+    },
+    {
+     "box": [
+      0.495408,
+      0.173367,
+      0.858967,
+      0.632919
+     ],
+     "score": 0.832761,
+     "crop_rect": [
+      705,
+      92,
+      1462,
+      848
+     ],
+     "p_damaged": 0.96961
+    }
+   ]
+  }
+ ]
+}

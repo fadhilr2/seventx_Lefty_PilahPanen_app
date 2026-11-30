@@ -36,5 +36,6 @@ flutter:
   assets:
     - export/strawberry_2class.tflite
     - export/gate.tflite          # notebook 04: the "is it a strawberry?" gate
+    - export/strawberry_detector.tflite   # notebook 06 STEP 'export': tray mode's detector (12.8 MB)
     - export/metadata.json
     - export/labels.txt

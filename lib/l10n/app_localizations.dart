@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In id, this message translates to:
-  /// **'Penilai Stroberi'**
+  /// **'PilahPanen'**
   String get appTitle;
 
   /// No description provided for @loading.
@@ -121,7 +121,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingBody1.
   ///
   /// In id, this message translates to:
-  /// **'Foto satu stroberi saja per foto. Tumpukan atau nampan belum bisa dinilai.'**
+  /// **'Foto satu stroberi saja per foto.'**
   String get onboardingBody1;
 
   /// No description provided for @onboardingTitle2.
@@ -169,14 +169,8 @@ abstract class AppLocalizations {
   /// No description provided for @homeTitle.
   ///
   /// In id, this message translates to:
-  /// **'Penilai Stroberi'**
+  /// **'PilahPanen'**
   String get homeTitle;
-
-  /// No description provided for @homeSubtitle.
-  ///
-  /// In id, this message translates to:
-  /// **'Foto satu stroberi untuk menilai apakah bagus atau rusak.'**
-  String get homeSubtitle;
 
   /// No description provided for @homeCamera.
   ///
@@ -199,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @captureHint.
   ///
   /// In id, this message translates to:
-  /// **'Satu buah, penuhi bingkai'**
+  /// **'Satu buah atau nampan, dari dekat'**
   String get captureHint;
 
   /// No description provided for @captureNoCamera.
@@ -211,7 +205,7 @@ abstract class AppLocalizations {
   /// No description provided for @capturePermissionDenied.
   ///
   /// In id, this message translates to:
-  /// **'Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → Penilai Stroberi → Izin, lalu izinkan Kamera.'**
+  /// **'Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → PilahPanen → Izin, lalu izinkan Kamera.'**
   String get capturePermissionDenied;
 
   /// No description provided for @captureRetry.
@@ -244,17 +238,41 @@ abstract class AppLocalizations {
   /// **'Kamera bermasalah: {error}'**
   String captureError(String error);
 
+  /// No description provided for @modeSingle.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu'**
+  String get modeSingle;
+
+  /// No description provided for @modeTray.
+  ///
+  /// In id, this message translates to:
+  /// **'Nampan'**
+  String get modeTray;
+
   /// No description provided for @modePhoto.
   ///
   /// In id, this message translates to:
   /// **'Foto'**
   String get modePhoto;
 
-  /// No description provided for @modeLive.
+  /// No description provided for @modeTrayHint.
   ///
   /// In id, this message translates to:
-  /// **'Langsung'**
-  String get modeLive;
+  /// **'Banyak buah, hasil langsung di layar'**
+  String get modeTrayHint;
+
+  /// No description provided for @modeSingleHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Satu buah, hasil langsung di layar'**
+  String get modeSingleHint;
+
+  /// No description provided for @modePhotoHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto satu buah atau nampan, hasil lengkap'**
+  String get modePhotoHint;
 
   /// No description provided for @liveTake.
   ///
@@ -448,6 +466,30 @@ abstract class AppLocalizations {
   /// **'Banyak foto'**
   String get homeBatch;
 
+  /// No description provided for @homeSessionTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesi ini'**
+  String get homeSessionTitle;
+
+  /// No description provided for @homeSessionEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum ada buah dinilai.'**
+  String get homeSessionEmpty;
+
+  /// No description provided for @homeSessionHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto buah, lalu tekan Berikutnya.'**
+  String get homeSessionHint;
+
+  /// No description provided for @homeSessionGain.
+  ///
+  /// In id, this message translates to:
+  /// **'+{amount} karena disortir'**
+  String homeSessionGain(String amount);
+
   /// No description provided for @sessionBar.
   ///
   /// In id, this message translates to:
@@ -628,11 +670,11 @@ abstract class AppLocalizations {
   /// **'Menilai {done} / {total}'**
   String batchProgress(int done, int total);
 
-  /// No description provided for @batchCounts.
+  /// No description provided for @batchSkipped.
   ///
   /// In id, this message translates to:
-  /// **'{good} bagus · {damaged} rusak · {unsure} belum yakin · {skipped} tidak dihitung'**
-  String batchCounts(int good, int damaged, int unsure, int skipped);
+  /// **'Tidak dihitung'**
+  String get batchSkipped;
 
   /// No description provided for @batchAdd.
   ///
@@ -735,6 +777,102 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Hapus'**
   String get delete;
+
+  /// No description provided for @captureTrayHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto dari atas, dari dekat. Semua buah masuk bingkai.'**
+  String get captureTrayHint;
+
+  /// No description provided for @trayTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil nampan'**
+  String get trayTitle;
+
+  /// No description provided for @trayGrading.
+  ///
+  /// In id, this message translates to:
+  /// **'Mencari dan menilai buah…'**
+  String get trayGrading;
+
+  /// No description provided for @trayCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} stroberi'**
+  String trayCount(int count);
+
+  /// No description provided for @trayBreakdown.
+  ///
+  /// In id, this message translates to:
+  /// **'{good} bagus · {damaged} rusak · {unsure} belum yakin'**
+  String trayBreakdown(int good, int damaged, int unsure);
+
+  /// No description provided for @trayDamagedShare.
+  ///
+  /// In id, this message translates to:
+  /// **'{percent}% rusak'**
+  String trayDamagedShare(int percent);
+
+  /// No description provided for @trayCautious.
+  ///
+  /// In id, this message translates to:
+  /// **'Mode nampan berhati-hati: periksa ulang buah yang ditandai rusak atau belum yakin.'**
+  String get trayCautious;
+
+  /// No description provided for @trayNoBerry.
+  ///
+  /// In id, this message translates to:
+  /// **'Tidak ada stroberi ditemukan'**
+  String get trayNoBerry;
+
+  /// No description provided for @trayNoBerryHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto dari atas, di tempat terang, dengan alas polos. Semua buah masuk bingkai.'**
+  String get trayNoBerryHint;
+
+  /// No description provided for @trayTooDark.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto agak gelap: hasil bisa kurang tepat.'**
+  String get trayTooDark;
+
+  /// No description provided for @trayBerry.
+  ///
+  /// In id, this message translates to:
+  /// **'Buah {n}'**
+  String trayBerry(int n);
+
+  /// No description provided for @trayRetake.
+  ///
+  /// In id, this message translates to:
+  /// **'Foto lagi'**
+  String get trayRetake;
+
+  /// No description provided for @trayLiveCount.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} stroberi terlihat'**
+  String trayLiveCount(int count);
+
+  /// No description provided for @trayLiveAim.
+  ///
+  /// In id, this message translates to:
+  /// **'Arahkan ke nampan, dari dekat'**
+  String get trayLiveAim;
+
+  /// No description provided for @trayLiveTooMany.
+  ///
+  /// In id, this message translates to:
+  /// **'{count} stroberi: foto untuk menilai'**
+  String trayLiveTooMany(int count);
+
+  /// No description provided for @resultTryTray.
+  ///
+  /// In id, this message translates to:
+  /// **'Coba mode Nampan'**
+  String get resultTryTray;
 }
 
 class _AppLocalizationsDelegate

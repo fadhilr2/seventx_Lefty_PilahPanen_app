@@ -180,6 +180,9 @@ Measured so far (phase0/background_check): crop ~150–190 ms on a 1,600 px stil
   - **live path (synthetic YUV, rotation 90): all pass, 14 of 14, median 398 ms/frame.** Every outcome matches the still, and P agrees to 0.001 in the rows shown.
   - On the full-size test photos, convert + crop + models takes 458–606 ms per frame.
 - **B2, partly:** on a Royco sachet on white paper, the chip said "Bukan stroberi?" and Ambil was disabled. The box sat on the sachet, so the rotation and box mapping are right. The readout showed 2.0/s and 682 ms, just at the ≥ 2/s target.
-- **Still to do:**
-  - B3, with printed test photos (no berries at hand); real berries go with Phase 4;
-  - B4–B8.
+- **B3 passes** on one real supermarket berry on white paper, two sides (2026-11-29):
+  - the red front: Mungkin Bagus, both live and in Foto;
+  - the back, with a pale, white patch by the calyx: Mungkin Rusak live, and Sangat mungkin Rusak in Foto. Foto is more confident because the still is sharper and higher-resolution than a 720p frame.
+  - **The app judges only the side in view.** A berry damaged on one side gets Bagus from its clean side, so the farmer should check the other side too. Say this in the About screen and the proposal.
+  - **Blur:** one live frame was clearly motion-blurred and still got a verdict, not "Foto buram". `minSharpness` (40) was deliberately set low in Phase 1. Tune it on the own-berry photos later, not before submission.
+- **Still to do:** B4–B8.

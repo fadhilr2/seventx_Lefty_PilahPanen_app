@@ -47,4 +47,37 @@ void main() {
     final j = Map<String, dynamic>.from(base)..['gate'] = gateBlock(input);
     expect(() => ModelMetadata.fromJson(j), throwsFormatException);
   });
+
+  // The detector block (notebook 06 STEP 'export'): tray mode. Without it, tray mode is hidden.
+  test('an export without a detector block parses, with detector == null', () {
+    final j = Map<String, dynamic>.from(base)..remove('detector');
+    expect(ModelMetadata.fromJson(j).detector, isNull);
+  });
+
+  test('the shipped detector block parses', () {
+    final d = ModelMetadata.fromJson(base).detector!;
+    expect(d.file, 'strawberry_detector.tflite');
+    expect(d.layout, 'NCHW');
+    expect(d.inputShape, [1, 3, 640, 640]);
+    expect(d.outputShape, [1, 5, 8400]);
+    expect(d.anchors, 8400);
+    expect([d.size, d.padValue], [640, 114]);
+    expect(d.coordsNormalised, isTrue);
+    expect([d.conf, d.nmsIou, d.maxDet], [0.45, 0.7, 300]);
+    expect([d.cropMargin, d.appLongSide], [0.15, 1600]);
+  });
+
+  test('a detector whose input shape does not match its layout is refused', () {
+    final det = jsonDecode(jsonEncode(base['detector'])) as Map<String, dynamic>;
+    (det['input'] as Map)['shape'] = [1, 640, 640, 3]; // NHWC shape, but layout says NCHW
+    final j = Map<String, dynamic>.from(base)..['detector'] = det;
+    expect(() => ModelMetadata.fromJson(j), throwsFormatException);
+  });
+
+  test('a detector fed 0-255 (like the grader) is refused: it expects RGB / 255', () {
+    final det = jsonDecode(jsonEncode(base['detector'])) as Map<String, dynamic>;
+    (det['input'] as Map)['range'] = [0, 255];
+    final j = Map<String, dynamic>.from(base)..['detector'] = det;
+    expect(() => ModelMetadata.fromJson(j), throwsFormatException);
+  });
 }

@@ -10,7 +10,7 @@ class AppLocalizationsId extends AppLocalizations {
   AppLocalizationsId([String locale = 'id']) : super(locale);
 
   @override
-  String get appTitle => 'Penilai Stroberi';
+  String get appTitle => 'PilahPanen';
 
   @override
   String get loading => 'Memuat model…';
@@ -24,8 +24,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get onboardingTitle1 => 'Satu buah';
 
   @override
-  String get onboardingBody1 =>
-      'Foto satu stroberi saja per foto. Tumpukan atau nampan belum bisa dinilai.';
+  String get onboardingBody1 => 'Foto satu stroberi saja per foto.';
 
   @override
   String get onboardingTitle2 => 'Alas polos dan terang';
@@ -51,11 +50,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get guide => 'Panduan';
 
   @override
-  String get homeTitle => 'Penilai Stroberi';
-
-  @override
-  String get homeSubtitle =>
-      'Foto satu stroberi untuk menilai apakah bagus atau rusak.';
+  String get homeTitle => 'PilahPanen';
 
   @override
   String get homeCamera => 'Foto';
@@ -67,14 +62,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get settings => 'Pengaturan';
 
   @override
-  String get captureHint => 'Satu buah, penuhi bingkai';
+  String get captureHint => 'Satu buah atau nampan, dari dekat';
 
   @override
   String get captureNoCamera => 'Kamera tidak tersedia di perangkat ini.';
 
   @override
   String get capturePermissionDenied =>
-      'Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → Penilai Stroberi → Izin, lalu izinkan Kamera.';
+      'Izin kamera ditolak. Buka Pengaturan HP → Aplikasi → PilahPanen → Izin, lalu izinkan Kamera.';
 
   @override
   String get captureRetry => 'Coba lagi';
@@ -94,10 +89,22 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get modeSingle => 'Satu';
+
+  @override
+  String get modeTray => 'Nampan';
+
+  @override
   String get modePhoto => 'Foto';
 
   @override
-  String get modeLive => 'Langsung';
+  String get modeTrayHint => 'Banyak buah, hasil langsung di layar';
+
+  @override
+  String get modeSingleHint => 'Satu buah, hasil langsung di layar';
+
+  @override
+  String get modePhotoHint => 'Foto satu buah atau nampan, hasil lengkap';
 
   @override
   String get liveTake => 'Ambil';
@@ -203,6 +210,20 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get homeBatch => 'Banyak foto';
+
+  @override
+  String get homeSessionTitle => 'Sesi ini';
+
+  @override
+  String get homeSessionEmpty => 'Belum ada buah dinilai.';
+
+  @override
+  String get homeSessionHint => 'Foto buah, lalu tekan Berikutnya.';
+
+  @override
+  String homeSessionGain(String amount) {
+    return '+$amount karena disortir';
+  }
 
   @override
   String sessionBar(int good, int damaged, int unsure) {
@@ -311,9 +332,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String batchCounts(int good, int damaged, int unsure, int skipped) {
-    return '$good bagus · $damaged rusak · $unsure belum yakin · $skipped tidak dihitung';
-  }
+  String get batchSkipped => 'Tidak dihitung';
 
   @override
   String get batchAdd => 'Tambah ke sesi';
@@ -368,4 +387,67 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get delete => 'Hapus';
+
+  @override
+  String get captureTrayHint =>
+      'Foto dari atas, dari dekat. Semua buah masuk bingkai.';
+
+  @override
+  String get trayTitle => 'Hasil nampan';
+
+  @override
+  String get trayGrading => 'Mencari dan menilai buah…';
+
+  @override
+  String trayCount(int count) {
+    return '$count stroberi';
+  }
+
+  @override
+  String trayBreakdown(int good, int damaged, int unsure) {
+    return '$good bagus · $damaged rusak · $unsure belum yakin';
+  }
+
+  @override
+  String trayDamagedShare(int percent) {
+    return '$percent% rusak';
+  }
+
+  @override
+  String get trayCautious =>
+      'Mode nampan berhati-hati: periksa ulang buah yang ditandai rusak atau belum yakin.';
+
+  @override
+  String get trayNoBerry => 'Tidak ada stroberi ditemukan';
+
+  @override
+  String get trayNoBerryHint =>
+      'Foto dari atas, di tempat terang, dengan alas polos. Semua buah masuk bingkai.';
+
+  @override
+  String get trayTooDark => 'Foto agak gelap: hasil bisa kurang tepat.';
+
+  @override
+  String trayBerry(int n) {
+    return 'Buah $n';
+  }
+
+  @override
+  String get trayRetake => 'Foto lagi';
+
+  @override
+  String trayLiveCount(int count) {
+    return '$count stroberi terlihat';
+  }
+
+  @override
+  String get trayLiveAim => 'Arahkan ke nampan, dari dekat';
+
+  @override
+  String trayLiveTooMany(int count) {
+    return '$count stroberi: foto untuk menilai';
+  }
+
+  @override
+  String get resultTryTray => 'Coba mode Nampan';
 }

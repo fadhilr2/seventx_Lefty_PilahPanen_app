@@ -94,6 +94,91 @@ class GateMetadata {
   }
 }
 
+/// The multi-berry detector for tray mode: the `detector` block of metadata.json (notebook 06,
+/// STEP 'export', in the model repo). YOLOv8n, one class. Unlike the grader, its input is RGB / 255.
+class DetectorMetadata {
+  final String file;
+  final List<int> inputShape;
+
+  /// 'NCHW' (channels first) or 'NHWC'.
+  final String layout;
+  final List<int> outputShape;
+
+  /// Letterbox: the square input side and the pad colour.
+  final int size;
+  final int padValue;
+
+  /// Output coordinates are normalised to the input (multiply by [size]) rather than in pixels.
+  final bool coordsNormalised;
+
+  /// Post-processing: keep a box if score > [conf]; NMS drops IoU > [nmsIou]; at most [maxDet] boxes.
+  final double conf;
+  final double nmsIou;
+  final int maxDet;
+
+  /// Per box: square crop with this margin on each side, graded as is (no berry crop, no gate).
+  final double cropMargin;
+
+  /// The photo is decoded at most this many pixels on its long side (as in single mode).
+  final int appLongSide;
+
+  const DetectorMetadata({
+    required this.file,
+    required this.inputShape,
+    required this.layout,
+    required this.outputShape,
+    required this.size,
+    required this.padValue,
+    required this.coordsNormalised,
+    required this.conf,
+    required this.nmsIou,
+    required this.maxDet,
+    required this.cropMargin,
+    required this.appLongSide,
+  });
+
+  /// Number of anchors in the output ([1, 5, N]).
+  int get anchors => outputShape[2];
+
+  factory DetectorMetadata.fromJson(Map<String, dynamic> j) {
+    List<int> ints(Object? l) => (l as List).cast<num>().map((e) => e.toInt()).toList();
+    final input = j['input'] as Map<String, dynamic>;
+    final range = (input['range'] as List).cast<num>();
+    if (input['dtype'] != 'float32' || input['color'] != 'RGB' || range[0] != 0 || range[1] != 1) {
+      throw FormatException('metadata.json detector: unexpected input contract: $input');
+    }
+    final layout = input['layout'] as String? ?? 'NHWC';
+    final inShape = ints(input['shape']);
+    final lb = j['letterbox'] as Map<String, dynamic>;
+    final size = (lb['size'] as num).toInt();
+    final expectIn = layout == 'NCHW' ? [1, 3, size, size] : [1, size, size, 3];
+    if (inShape.length != 4 || Iterable.generate(4).any((i) => inShape[i] != expectIn[i])) {
+      throw FormatException('metadata.json detector: input shape $inShape does not match layout $layout, size $size');
+    }
+    final output = j['output'] as Map<String, dynamic>;
+    final outShape = ints(output['shape']);
+    if (outShape.length != 3 || outShape[0] != 1 || outShape[1] != 5) {
+      throw FormatException('metadata.json detector: expected output [1, 5, N], got $outShape');
+    }
+    final post = j['postprocess'] as Map<String, dynamic>;
+    final perBox = j['per_box'] as Map<String, dynamic>;
+    return DetectorMetadata(
+      file: j['file'] as String,
+      inputShape: inShape,
+      layout: layout,
+      outputShape: outShape,
+      size: size,
+      padValue: (lb['pad_value'] as num).toInt(),
+      coordsNormalised: (output['coords'] as String).startsWith('normalised'),
+      conf: (post['conf'] as num).toDouble(),
+      nmsIou: (post['nms_iou'] as num).toDouble(),
+      maxDet: (post['max_det'] as num).toInt(),
+      cropMargin: (perBox['crop_margin'] as num).toDouble(),
+      appLongSide: (j['app_long_side'] as num).toInt(),
+    );
+  }
+}
+
 class ModelMetadata {
   final String name;
   final String version;
@@ -110,6 +195,9 @@ class ModelMetadata {
   /// Null for exports without a gate (before notebook 04): then every crop goes straight to the grader.
   final GateMetadata? gate;
 
+  /// Null for exports without a detector (before notebook 06 STEP 'export'): then tray mode is hidden.
+  final DetectorMetadata? detector;
+
   const ModelMetadata({
     required this.name,
     required this.version,
@@ -123,6 +211,7 @@ class ModelMetadata {
     required this.crop,
     required this.attribution,
     this.gate,
+    this.detector,
   });
 
   factory ModelMetadata.fromJson(Map<String, dynamic> j) {
@@ -146,6 +235,7 @@ class ModelMetadata {
       crop: CropParams.fromJson(j['crop'] as Map<String, dynamic>),
       attribution: (j['attribution'] as List?)?.cast<String>() ?? const [],
       gate: j['gate'] == null ? null : GateMetadata.fromJson(j['gate'] as Map<String, dynamic>),
+      detector: j['detector'] == null ? null : DetectorMetadata.fromJson(j['detector'] as Map<String, dynamic>),
     );
   }
 

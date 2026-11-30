@@ -15,6 +15,7 @@ import 'l10n/app_localizations.dart';
 import 'state/session.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/onboarding_screen.dart';
+import 'ui/theme.dart';
 
 /// Everything screens need, loaded once at start and provided with `provider`.
 class AppServices {
@@ -35,11 +36,9 @@ class AppServices {
 
 const _locale = Locale('id');
 
-ThemeData _theme() => ThemeData(colorSchemeSeed: const Color(0xFFC62828), useMaterial3: true);
-
 MaterialApp _materialApp({required Widget home}) => MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: _theme(),
+      theme: buildTheme(),
       locale: _locale,
       supportedLocales: const [_locale],
       localizationsDelegates: const [

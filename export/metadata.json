@@ -167,5 +167,74 @@
   },
   "speed_ms_colab_cpu": 3.1,
   "negatives": "data/negatives.csv: Mendeley other fruits (originals) + Open Images V7 (CC BY 2.0); tune/test 50/50 by group"
+ },
+ "detector": {
+  "file": "strawberry_detector.tflite",
+  "architecture": "YOLOv8n, 1 class (strawberry), Ultralytics 8.4.220",
+  "trained_run": "round2",
+  "tflite_variant": "float32",
+  "size_mb": 12.76,
+  "licence": "AGPL-3.0 (Ultralytics YOLOv8): check the competition rules before shipping",
+  "app_long_side": 1600,
+  "input": {
+   "shape": [
+    1,
+    3,
+    640,
+    640
+   ],
+   "layout": "NCHW",
+   "dtype": "float32",
+   "color": "RGB",
+   "range": [
+    0,
+    1
+   ],
+   "normalisation": "DIVIDE BY 255 (unlike the grader and the gate)",
+   "layout_note": "channels first: element [c][y][x] = letterboxed pixel (x, y), channel c (R, G, B)"
+  },
+  "letterbox": {
+   "size": 640,
+   "scale": "r = min(size / height, size / width); may enlarge",
+   "resize": "bilinear (cv2 INTER_LINEAR) to new_w = round(width * r), new_h = round(height * r)",
+   "pad_value": 114,
+   "pad": "left = round((size - new_w) / 2 - 0.1), top = round((size - new_h) / 2 - 0.1)",
+   "rounding": "Python round(): half to even"
+  },
+  "output": {
+   "shape": [
+    1,
+    5,
+    8400
+   ],
+   "layout": "per anchor: cx, cy, w, h, score",
+   "coords": "normalised to the 640 input (multiply by 640)",
+   "score": "probability (sigmoid already applied)"
+  },
+  "postprocess": {
+   "conf": 0.45,
+   "conf_rule": "keep if score > conf",
+   "nms_iou": 0.7,
+   "nms_rule": "greedy, best score first; drop a box whose IoU with a kept box is > nms_iou",
+   "max_det": 300,
+   "unletterbox": "x = (x - pad_x) / r, y = (y - pad_y) / r, with pad_x = round((size - width * r) / 2 - 0.1), pad_y likewise; clip to the photo"
+  },
+  "per_box": {
+   "crop_margin": 0.15,
+   "crop": "square around the box centre: side = max(box w, box h) * (1 + 2 * crop_margin), clipped to the photo, rounded to ints (Python round)",
+   "grade": "fitPadImage(crop = false), then the grader at its threshold; the unsure band as in single mode",
+   "gate_per_box": false,
+   "background_check_per_box": false
+  },
+  "scores_test_35_piles_gate_off": {
+   "recall": 0.9711,
+   "precision": 0.9635,
+   "count_exact": 0.7429,
+   "count_within_1": 0.9429,
+   "damaged_recall_forced": 0.9786,
+   "good_recall_forced": 0.7191,
+   "tray_damaged_share_mae_pp": 8.4623
+  },
+  "source": "notebook 06 (results/detector/eval/), decisions in plans/07_detector.md and plans/08_pile_crops.md"
  }
 }

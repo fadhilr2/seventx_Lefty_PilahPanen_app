@@ -9,7 +9,7 @@
          (enableAudio: false). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <application
-        android:label="flutter_application_1"
+        android:label="PilahPanen"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

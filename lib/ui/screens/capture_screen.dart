@@ -17,21 +17,29 @@ import '../../l10n/app_localizations.dart';
 import '../../state/session.dart';
 import '../flows.dart';
 import '../widgets/live_overlay.dart';
+import '../theme.dart';
 import '../widgets/session_bar.dart';
 import 'result_screen.dart' show showCorrectionSheet;
 
 /// Back camera with a square frame guide. The frame is only a guide: the crop itself finds the
 /// berry anywhere in the photo.
 ///
-/// With [liveModeEnabled], a "Foto | Langsung" toggle switches to live mode (plans/phase3.md):
-/// camera frames are graded one at a time, the verdict shows on the preview, and "Ambil" adds the
-/// stable result to the session.
+/// One switch, "Nampan | Satu | Foto" (plans/mode_switch.md, plans/foto_auto.md); the camera opens in Foto:
+/// - Satu: one berry, square guide; the shot goes to the single result.
+/// - Nampan (when the export has a detector): a light full-frame border; the shot and the gallery go
+///   to the tray result. With [trayLiveEnabled], live detector boxes and a berry count help to aim
+///   (detection only); the stream stops for the shot.
+/// - Langsung (with [liveModeEnabled], plans/phase3.md): camera frames are graded one at a time, the
+///   verdict shows on the preview, and "Ambil" adds the stable result to the session.
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({super.key});
+  final CaptureMode mode;
+  const CaptureScreen({super.key, this.mode = CaptureMode.photo});
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
+
+enum CaptureMode { tray, live, photo }
 
 enum _CamState { starting, ready, noCamera, denied, error }
 
@@ -45,8 +53,18 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
   /// falls on it. Kept across camera restarts (app in the background and back).
   bool _torch = false;
 
+  late CaptureMode _mode = widget.mode;
+  bool get _live => _mode == CaptureMode.live;
+  bool get _tray => _mode == CaptureMode.tray;
+  bool get _trayLive => _tray && trayLiveEnabled;
+
+  /// Modes that read camera frames.
+  bool get _streams => _live || _trayLive;
+
+  /// Nampan's live preview: the newest frame's boxes, graded when there were few enough.
+  TrayFrameResult? _trayFrame;
+
   // Live mode.
-  bool _live = false;
   bool _processing = false;
   final _smoother = LiveSmoother();
   final _frames = Expando<LiveFrame>(); // the frame behind each result, for "Salah?"
@@ -103,7 +121,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
         _controller = controller;
         _state = _CamState.ready;
       });
-      if (_live) await _startStream();
+      if (_streams) await _startStream();
     } on CameraException catch (e) {
       final denied = e.code.contains('Access') || e.code.toLowerCase().contains('permission');
       setState(() {
@@ -137,32 +155,48 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
   Future<void> _shoot() async {
     final c = _controller;
     if (c == null || !c.value.isInitialized || _busy) return;
+    final tray = _tray;
     setState(() => _busy = true);
+    // Taking a picture while streaming isn't reliable on Android: stop the framing aid first.
+    if (_trayLive) await _stopStream();
     try {
       final file = await c.takePicture();
       final bytes = await file.readAsBytes();
-      if (mounted) await showResult(context, bytes, PhotoSource.camera);
+      if (!mounted) return;
+      if (tray) {
+        await showTrayResult(context, bytes);
+      } else {
+        await showResult(context, bytes, PhotoSource.camera);
+      }
     } on CameraException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).captureError(e.description ?? e.code))));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _trayFrame = null;
+        });
+        if (_trayLive) await _startStream();
+      }
     }
   }
 
   // ---- Live mode ----
 
-  Future<void> _setLive(bool live) async {
-    if (live == _live) return;
+  Future<void> _setMode(CaptureMode mode) async {
+    if (mode == _mode) return;
+    final wasStreaming = _streams;
     setState(() {
-      _live = live;
+      _mode = mode;
       _smoother.reset();
       _updates.clear();
+      _trayFrame = null;
     });
-    if (live) {
+    if (_streams && !wasStreaming) {
       await _startStream();
-    } else {
+    } else if (!_streams && wasStreaming) {
       await _stopStream();
     }
   }
@@ -175,7 +209,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     } on CameraException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).captureError(e.description ?? e.code))));
-        setState(() => _live = false);
+        setState(() => _mode = CaptureMode.photo);
       }
     }
   }
@@ -193,7 +227,7 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
   /// Takes a new frame only when the previous one is done; the rest are dropped.
   void _onFrame(CameraImage image) {
     final c = _controller;
-    if (_processing || !_live || c == null || !mounted) return;
+    if (_processing || !_streams || c == null || !mounted) return;
     _processing = true;
     final frame = LiveFrame(
       image.width,
@@ -203,14 +237,26 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     final rotation = c.description.sensorOrientation;
     final grader = context.read<AppServices>().grader;
     final sw = Stopwatch()..start();
+    if (_trayLive) {
+      grader.gradeTrayFrame(frame, rotation, maxGraded: trayLiveMaxGraded).then((r) {
+        if (!mounted || !_trayLive) return;
+        _tick(sw);
+        if (!kReleaseMode) {
+          final d = r.detect, t = r.tray;
+          debugPrint('TRAYLIVE ${d.photoWidth}x${d.photoHeight} rot $rotation n ${d.detections.length} '
+              'graded ${t?.count ?? 0} ${t?.tally ?? ''} ms letterbox ${d.msLetterbox} infer ${d.msInfer} '
+              'decode ${d.msDecode} crop ${t?.msCrop ?? 0} grade ${t?.msGrade ?? 0} total $_lastMs');
+        }
+        setState(() => _trayFrame = r);
+      }, onError: (Object e) {
+        if (!kReleaseMode) debugPrint('TRAYLIVE error $e');
+      }).whenComplete(() => _processing = false);
+      return;
+    }
     grader.gradeFrame(frame, rotation).then((r) {
       if (!mounted || !_live) return;
       _frames[r] = frame;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      _updates
-        ..add(now)
-        ..removeWhere((t) => now - t > 2000);
-      _lastMs = sw.elapsedMilliseconds;
+      _tick(sw);
       if (!kReleaseMode) {
         debugPrint('LIVE ${frame.width}x${frame.height} rot $rotation ${r.decision} p ${r.p?.toStringAsFixed(4)} '
             'gate ${r.gateScore?.toStringAsFixed(4)} ms convert+crop ${r.msCrop} gate ${r.msGate} '
@@ -220,6 +266,15 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
     }, onError: (Object e) {
       if (!kReleaseMode) debugPrint('LIVE error $e');
     }).whenComplete(() => _processing = false);
+  }
+
+  /// Dev readout: updates in the last 2 s and the last frame's ms.
+  void _tick(Stopwatch sw) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _updates
+      ..add(now)
+      ..removeWhere((t) => now - t > 2000);
+    _lastMs = sw.elapsedMilliseconds;
   }
 
   Future<void> _ambil() async {
@@ -286,6 +341,9 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final ready = _state == _CamState.ready;
+    final hasTray = context.read<AppServices>().grader.hasDetector;
+    // Order on the switch: Nampan | Satu | Foto (the user's choice, 2026-11-30). Opens in Foto.
+    final modes = [if (hasTray) CaptureMode.tray, if (liveModeEnabled) CaptureMode.live, CaptureMode.photo];
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
@@ -294,21 +352,43 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
           children: [
             const Padding(padding: EdgeInsets.only(bottom: 8), child: SessionBar(dark: true)),
             Expanded(child: _preview(l)),
-            if (liveModeEnabled)
+            if (modes.length > 1)
               Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: SegmentedButton<bool>(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: SegmentedButton<CaptureMode>(
                   style: SegmentedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    selectedForegroundColor: Colors.black,
-                    selectedBackgroundColor: Colors.white,
+                    selectedForegroundColor: Colors.white,
+                    selectedBackgroundColor: Brand.teal,
+                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
+                  showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(value: false, label: Text(l.modePhoto), icon: const Icon(Icons.photo_camera_outlined)),
-                    ButtonSegment(value: true, label: Text(l.modeLive), icon: const Icon(Icons.videocam_outlined)),
+                    for (final m in modes)
+                      ButtonSegment(
+                        value: m,
+                        label: Text(switch (m) {
+                          CaptureMode.tray => l.modeTray,
+                          CaptureMode.live => l.modeSingle,
+                          CaptureMode.photo => l.modePhoto,
+                        }),
+                      ),
                   ],
-                  selected: {_live},
-                  onSelectionChanged: ready && !_busy ? (s) => _setLive(s.first) : null,
+                  selected: {_mode},
+                  onSelectionChanged: ready && !_busy ? (s) => _setMode(s.first) : null,
+                ),
+              ),
+            if (modes.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  switch (_mode) {
+                    CaptureMode.tray => l.modeTrayHint,
+                    CaptureMode.live => l.modeSingleHint,
+                    CaptureMode.photo => l.modePhotoHint,
+                  },
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                 ),
               ),
             Padding(
@@ -321,12 +401,14 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                     iconSize: 32,
                     color: Colors.white,
                     icon: const Icon(Icons.photo_library_outlined),
-                    onPressed: () => openGallery(context),
+                    onPressed: () => _tray ? openTrayGallery(context) : openGallery(context),
                   ),
                   if (_live)
-                    _AmbilButton(label: l.liveTake, enabled: ready && _smoother.ambilKind != null, onTap: _ambil)
+                    _ShutterButton(
+                        enabled: ready && _smoother.ambilKind != null, busy: false, semanticLabel: l.liveTake, onTap: _ambil)
                   else
-                    _ShutterButton(enabled: ready && !_busy, busy: _busy, onTap: _shoot),
+                    _ShutterButton(
+                        enabled: ready && !_busy, busy: _busy, onTap: _shoot),
                   IconButton(
                     tooltip: _torch ? l.captureTorchOff : l.captureTorchOn,
                     iconSize: 32,
@@ -368,10 +450,28 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                     children: [
                       CameraPreview(c),
                       if (_live) Positioned.fill(child: CustomPaint(painter: LiveBoxPainter(stable))),
+                      if (_trayLive)
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _trayFrame?.tray != null
+                                ? TrayBoxPainter(_trayFrame!.tray!.berries, showNumbers: false)
+                                : TrayLiveBoxPainter(_trayFrame?.detect),
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                if (!_live)
+                if (_tray)
+                  Positioned.fill(
+                    child: Container(
+                      margin: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.white54, width: 2),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  )
+                else if (!_live)
                   Container(
                     width: side,
                     height: side,
@@ -384,13 +484,15 @@ class _CaptureScreenState extends State<CaptureScreen> with WidgetsBindingObserv
                   top: 16,
                   child: _live
                       ? LiveChip(stable: stable)
+                      : _trayLive
+                      ? TrayLiveChip(frame: _trayFrame, maxGraded: trayLiveMaxGraded)
                       : Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(24)),
-                          child: Text(l.captureHint, style: const TextStyle(color: Colors.white, fontSize: 18)),
+                          child: Text(_tray ? l.captureTrayHint : l.captureHint, style: const TextStyle(color: Colors.white, fontSize: 18)),
                         ),
                 ),
-                if (_live && !kReleaseMode)
+                if (_streams && !kReleaseMode)
                   Positioned(
                     left: 8,
                     bottom: 8,
@@ -415,48 +517,30 @@ Future<Uint8List> _jpegInIsolate(LiveFrame frame, int rotation) => Isolate.run((
 class _ShutterButton extends StatelessWidget {
   final bool enabled;
   final bool busy;
+
+  /// For screen readers only (Satu: "Ambil"); the button itself has no text.
+  final String? semanticLabel;
   final VoidCallback onTap;
-  const _ShutterButton({required this.enabled, required this.busy, required this.onTap});
+  const _ShutterButton({required this.enabled, required this.busy, this.semanticLabel, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
-        width: 76,
-        height: 76,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: enabled ? Colors.white : Colors.white38,
-          border: Border.all(color: Colors.white70, width: 4),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: enabled ? Colors.white : Colors.white38,
+            border: Border.all(color: Brand.teal, width: 5),
+          ),
+          child: busy ? const Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()) : null,
         ),
-        child: busy ? const Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()) : null,
-      ),
-    );
-  }
-}
-
-/// Live mode's shutter: adds the stable result to the session.
-class _AmbilButton extends StatelessWidget {
-  final String label;
-  final bool enabled;
-  final VoidCallback onTap;
-  const _AmbilButton({required this.label, required this.enabled, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
-        width: 76,
-        height: 76,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: enabled ? Colors.white : Colors.white38,
-          border: Border.all(color: Colors.white70, width: 4),
-        ),
-        child: Text(label, style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
     );
   }

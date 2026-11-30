@@ -7,8 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 An offline Android app (Flutter) that grades one strawberry per photo as **Bagus** (good) or **Rusak** (damaged).
 - **Users:** Indonesian farmers. The UI is Indonesian only.
 - **The model** comes from a separate repo, `../../seventx_prototype` (the "model repo"). It exports the files in `export/`, and its `plans/04_app.md` (copied here as `04_app.md`) is the app's master plan.
-- **Phase plans and results:** `plans/` (`phase0.md`, `phase1.md`, `background_check.md`, `phase2.md`, `phase3.md`).
-- **Status:** Phases 0–2 are done. Phase 3 (live camera, behind the `liveModeEnabled` kill switch in `lib/features.dart`) is implemented, and its phone check is pending. Phase 4 (release and demo) remains.
+- **Phase plans and results:** `plans/` (`phase0.md`, `phase1.md`, `background_check.md`, `phase2.md`, `phase3.md`, `design.md`, `phase4.md` with its detailed `phase4_steps3-4.md`, `mode_switch.md`, `tray_live_grade.md`, `foto_auto.md`, `phase5.md`).
+- **Model results:** `docs/model_results.md` (grader, gate, detector and tray test: measured numbers) and `docs/tray_mode_expected.md` (tray mode status, the grader fix in progress, its keep rules and the app settings). Both summarise the model repo's plans; update them when those change.
+- **Status:** Phases 0–2 are done. Phase 3 (live camera, behind the `liveModeEnabled` kill switch in `lib/features.dart`) is implemented, and its phone check is pending. Phase 4 is **tray mode** (`plans/phase4.md`): the last feature, using the model repo's detector. It's implemented and phone-checked (2026-11-30: `lib/core/tray/`, `Grader.gradeTray`, `tray_result_screen.dart`). `plans/mode_switch.md` (implemented, phone check pending) puts the modes on one camera screen (now **Nampan | Satu | Foto**, `plans/foto_auto.md`: Foto detects first and shows the tray result for 2+ berries, the single result otherwise), with live detector boxes in Nampan behind the `trayLiveEnabled` kill switch; `plans/tray_live_grade.md` (implemented, phone check pending) colours those boxes by verdict when there are at most `trayLiveMaxGraded` (6) berries. Phase 5 (release and demo, `plans/phase5.md`; renumbered from Phase 4 on 2026-11-30) comes after it.
 
 ## Working rules (from the user)
 
@@ -25,7 +26,7 @@ An offline Android app (Flutter) that grades one strawberry per photo as **Bagus
 
 ```
 flutter analyze                          # lint (flutter_lints; platform folders excluded)
-flutter test                             # all unit/widget tests (~90)
+flutter test                             # all unit/widget tests (~250)
 flutter test test/decision_test.dart     # one file
 flutter test --plain-name "threshold"    # tests whose name contains a string
 flutter gen-l10n                         # after editing lib/l10n/app_id.arb (generated files are committed)
@@ -36,7 +37,7 @@ flutter test tool/crosscheck/dump_test.dart && python tool/crosscheck/check.py &
 python tool/bg_stats/bg_stats.py ../../seventx_prototype
 ```
 
-**On the phone:** the user pushes the test vectors with `adb push export/test_vectors /sdcard/Android/data/com.example.flutter_application_1/files/`, then runs the **Self-test (dev)** screen in a profile build. Each result prints a `SELFTEST` log line.
+**On the phone:** the user pushes the test vectors with `adb push export/test_vectors /sdcard/Android/data/com.example.flutter_application_1/files/`. On Android 15, the pushed folders then need `adb shell "chmod -R o+rx /sdcard/Android/data/com.example.flutter_application_1/files/test_vectors"` before the app can read them. Then the user runs the **Self-test (dev)** screen in a profile build. Each result prints a `SELFTEST` log line.
 
 ## Architecture
 
@@ -66,7 +67,7 @@ python tool/bg_stats/bg_stats.py ../../seventx_prototype
    - The thresholds in `DecisionConfig` are app-side settings, not model contract. The background-check thresholds (plain ≥ 0.30, border luma ≥ 100) come from `plans/background_check.md`.
 
 ### Live mode (`plans/phase3.md`)
-- **The camera screen's "Foto | Langsung" toggle** is built only when `liveModeEnabled` is set (`--dart-define=LIVE_MODE=false` turns it off).
+- **The camera screen's "Nampan | Satu | Foto" switch** (`CaptureMode { tray, live, photo }`, opens in Foto; Satu is the live single-berry mode): Satu only when `liveModeEnabled` is set (`--dart-define=LIVE_MODE=false` turns it off), Nampan only when the export has a detector. Nampan streams frames through `Grader.gradeTrayFrame` (boxes; graded when there are at most `TRAY_LIVE_MAX`, default 6, berries) unless `--dart-define=TRAY_LIVE=false`; its shutter stops the stream first.
 - **Pipeline:**
   - `startImageStream` (YUV420);
   - one frame at a time, the rest dropped;
@@ -87,6 +88,7 @@ python tool/bg_stats/bg_stats.py ../../seventx_prototype
   - `ResultScreen.precomputed` shows a batch result without grading it again.
   - The self-test screen is shown only when `!kReleaseMode`.
 - **Corrections:** "Salah?" saves the original JPEG and one JSON line to `corrections/` (`lib/data/correction_log.dart`). Settings exports them as a zip.
+- **Look:** `lib/ui/theme.dart`: brand teal `#0E6B5C` and amber, and `VerdictColors` (good, damaged and unsure, plus container tints). Use these, never hard-coded colours. The app name is **PilahPanen**.
 - **Strings:** every UI string goes in `lib/l10n/app_id.arb` (locale `id`). The self-test screen stays English.
 
 ### Tests

@@ -125,6 +125,10 @@ List<int>? _berryBox(RgbImage img, _Small m, CropParams p) {
   ].map(roundHalfEven).toList();
 }
 
+/// Crops [img] to [box] = [x0, y0, x1, y1] in pixels (x1 and y1 exclusive). Tray mode uses it for
+/// each detector box (`trayCropRect`).
+RgbImage cropRgb(RgbImage img, List<int> box) => _crop(img, box);
+
 RgbImage _crop(RgbImage img, List<int> box) {
   final x0 = box[0], y0 = box[1], w = box[2] - box[0], h = box[3] - box[1];
   final out = Uint8List(w * h * 3);

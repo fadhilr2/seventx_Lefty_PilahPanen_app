@@ -1,6 +1,8 @@
-# Phase 4: release and demo (PilahPanen)
+# Phase 5: release and demo (PilahPanen)
 
-**Status:** draft 2026-11-29, awaiting approval. Not implemented.
+**Status:** draft 2026-11-29, awaiting approval. Not implemented, except the name (done in the design pass) and day 1 of the own-photo test.
+
+**Renumbered 2026-11-30:** this was Phase 4. Tray mode, the last feature, is now Phase 4 (`plans/phase4.md`), and release comes after it.
 
 ## Context
 
@@ -11,7 +13,7 @@ Phases 0–3 are done. Phase 3 (live mode) has passed B1, and B3–B8 are in pro
 2. the session tally and the Rp estimate;
 3. **the evidence that it works.**
 
-Phase 4 delivers the third part, plus a release build. Multi-berry (tray) grading is out (`04_app.md` "Stretch").
+Phase 5 delivers the third part, plus a release build. Tray mode (several berries in one photo) is Phase 4, `plans/phase4.md`; this phase only adds it to the About screen, the README and the demo.
 
 User decisions (2026-11-29):
 - **App name: PilahPanen.**
@@ -52,7 +54,8 @@ User decisions (2026-11-29):
 - **Content** (Indonesian, every string in the arb):
   - **How it works:** one photo, then the app finds the berry, crops it, and an AI model judges the surface. Everything runs on the phone, offline.
   - **Limits:**
-    - one berry per photo;
+    - one berry per photo in single mode;
+    - tray mode: counts the berries and catches nearly every damaged one, but is cautious with good ones: some good berries are flagged "Cek ulang" or "Rusak" (numbers from `plans/phase4.md`);
     - a plain, light background;
     - only the outside of the berry is judged;
     - trained on public datasets; on photos from other sources accuracy was 63–75% (`metadata.json` `scores`);
@@ -88,7 +91,8 @@ A 2–3 minute video, recorded with airplane mode visible:
 2. **Single photo:** Bagus, then Rusak, with the crop preview.
 3. **"Bukan stroberi?":** a non-strawberry.
 4. **Live mode:** Ambil 3 berries (only if live mode ships).
-5. **Batch:** the berries from one tray, then "Tambah ke sesi".
+5. **Tray mode:** one photo of a tray, the boxes, the count and the % rusak, then "Tambah ke sesi".
+   **Batch:** a few single-berry photos from the gallery (optional, if time).
 6. **Summary:** kg, "Rp jika disortir" vs "jika dijual campur", and "+Rp/kg".
 7. **"Salah?"**, then About (limits and credits).
 8. **Close:** the own-photo accuracy result.
@@ -114,7 +118,6 @@ A 2–3 minute video, recorded with airplane mode visible:
 
 ## Out of scope
 - A real keystore, or a new `applicationId`.
-- Multi-berry (tray) grading.
 - Retraining or fine-tuning the model on the own photos. There's too little time, and the same photos are the test set.
 - An English UI, or Play Store assets.
 
@@ -144,3 +147,24 @@ A 2–3 minute video, recorded with airplane mode visible:
 - A1–A4 pass;
 - B4–B5 pass on the APK being submitted;
 - the README carries the own-photo result (B1), or says it's still pending.
+
+## Own-photo test (in progress)
+
+### Day 1 (2026-11-29)
+- **Berries:** 16 fresh supermarket berries (250 g), 2 sides each, so 32 photos.
+- **Setup:** the user's phone camera, white paper, natural light, no flash.
+- **Labels:** by what each photo shows, proposed by Claude from zoomed crops and accepted by the user.
+- **Graded with batch mode (Banyak foto),** release build, one batch per group.
+
+| Group | Photos | App: Bagus | App: Rusak | Not graded |
+| --- | --- | --- | --- | --- |
+| Bagus | 21 | 21 | 0 | 0 |
+| Rusak | 3 | 2 | 1 | 0 |
+| Borderline (pale or white shoulder, unripe) | 8 | 7 | 1 | 0 |
+
+- **No false alarms on good berries (21/21).**
+- The clear lesion (`…115437`, a dark hole) was caught.
+- **Missed:** a soft bruise (`…115340`) and a small brown patch by the calyx (`…115515`). Early or subtle damage looks unlike the clear rot in the training data.
+- **Pale shoulders mostly count as Bagus (7/8).** They're unripe, not rotten, so they're reported apart from both classes.
+- No photo was refused, so the setup works.
+- **Day 2:** berries damaged on purpose overnight (freeze-thaw, bruising) add Rusak photos. Report it as "damaged on purpose".

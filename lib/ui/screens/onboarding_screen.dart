@@ -62,7 +62,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(icon, size: 120, color: scheme.primary),
+                          Container(
+                            width: 168,
+                            height: 168,
+                            decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),
+                            child: Icon(icon, size: 88, color: scheme.primary),
+                          ),
                           const SizedBox(height: 32),
                           Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
                           const SizedBox(height: 16),

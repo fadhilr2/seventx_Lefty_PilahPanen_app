@@ -6,6 +6,7 @@ import '../../core/revenue.dart';
 import '../../data/settings_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/session.dart';
+import '../theme.dart';
 import '../widgets/price_sheet.dart';
 
 final _rp = NumberFormat.currency(locale: 'id', symbol: 'Rp ', decimalDigits: 0);
@@ -71,13 +72,25 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 child: Text(l.summaryEmpty, style: text.titleMedium, textAlign: TextAlign.center),
               )
             else ...[
-              _CountRow(icon: Icons.check_circle, colour: _good, label: l.verdictGood, count: t.good,
-                  kg: formatKg(e.kgGood), advice: l.summaryAdviceGood),
-              _CountRow(icon: Icons.warning_rounded, colour: _damaged, label: l.verdictDamaged, count: t.damaged,
-                  kg: formatKg(e.kgDamaged), advice: l.summaryAdviceDamaged),
-              if (t.unsure > 0)
-                _CountRow(icon: Icons.help_outline, colour: Colors.orange.shade800, label: l.outcomeUnsure,
-                    count: t.unsure, kg: null, advice: l.summaryAdviceUnsure),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    children: [
+                      _CountRow(icon: Icons.check_circle, colour: _good, label: l.verdictGood, count: t.good,
+                          kg: formatKg(e.kgGood), advice: l.summaryAdviceGood),
+                      const Divider(indent: 16, endIndent: 16),
+                      _CountRow(icon: Icons.warning_rounded, colour: _damaged, label: l.verdictDamaged, count: t.damaged,
+                          kg: formatKg(e.kgDamaged), advice: l.summaryAdviceDamaged),
+                      if (t.unsure > 0) ...[
+                        const Divider(indent: 16, endIndent: 16),
+                        _CountRow(icon: Icons.help_outline, colour: VerdictColors.unsure, label: l.outcomeUnsure,
+                            count: t.unsure, kg: null, advice: l.summaryAdviceUnsure),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 8),
               Text(l.summaryKgNote(formatKg(store.gramsPerBerry)), style: text.bodySmall),
               const SizedBox(height: 16),
@@ -113,6 +126,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
             ],
             const SizedBox(height: 24),
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: t.isEmpty ? null : _newSession,
               icon: const Icon(Icons.restart_alt),
               label: Text(l.summaryNewSession),
@@ -124,8 +138,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
   }
 }
 
-const _good = Color(0xFF2E7D32);
-const _damaged = Color(0xFFC62828);
+const _good = VerdictColors.good;
+const _damaged = VerdictColors.damaged;
 
 class _CountRow extends StatelessWidget {
   final IconData icon;
@@ -145,12 +159,10 @@ class _CountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, color: colour, size: 36),
-        title: Text('$label: $count', style: text.titleLarge?.copyWith(color: colour, fontWeight: FontWeight.bold)),
-        subtitle: Text(kg == null ? advice : '± $kg kg · $advice'),
-      ),
+    return ListTile(
+      leading: Icon(icon, color: colour, size: 36),
+      title: Text('$label: $count', style: text.titleLarge?.copyWith(color: colour, fontWeight: FontWeight.bold)),
+      subtitle: Text(kg == null ? advice : '± $kg kg · $advice', style: text.bodyMedium),
     );
   }
 }
@@ -183,14 +195,22 @@ class _Revenue extends StatelessWidget {
           children: [
             line(l.summarySorted, e.rpSorted!, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
             line(l.summaryUnsorted, e.rpUnsorted!),
-            const Divider(),
-            line(l.summaryGain, e.rpGain!, style: text.titleLarge?.copyWith(color: _good, fontWeight: FontWeight.bold)),
-            if (e.rpGainPerKg != null) ...[
-              const SizedBox(height: 4),
-              Text(l.summaryGainPerKg(formatRp(e.rpGainPerKg!)),
-                  style: text.titleMedium?.copyWith(color: _good), textAlign: TextAlign.center),
-            ],
-            const Divider(),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              decoration: BoxDecoration(color: VerdictColors.goodContainer, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  line(l.summaryGain, e.rpGain!,
+                      style: text.titleLarge?.copyWith(color: _good, fontWeight: FontWeight.bold)),
+                  if (e.rpGainPerKg != null)
+                    Text(l.summaryGainPerKg(formatRp(e.rpGainPerKg!)),
+                        style: text.titleMedium?.copyWith(color: _good), textAlign: TextAlign.center),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(child: Text(assumptions, style: text.bodySmall)),

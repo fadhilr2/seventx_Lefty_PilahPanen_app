@@ -57,3 +57,6 @@ app.*.map.json
 key.properties
 *.jks
 *.keystore
+
+# Own test photos (plans/phase4.md): not committed
+/own_photos/

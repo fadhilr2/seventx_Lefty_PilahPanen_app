@@ -138,6 +138,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(textContaining('Harga segar Rp 40.000/kg · olahan Rp 10.000/kg · 15 g/buah'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Ubah')); // below the fold since the design pass
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ubah'));
     await tester.pumpAndSettle();
     expect(find.text('40.000'), findsOneWidget); // the sheet opens with the current values
